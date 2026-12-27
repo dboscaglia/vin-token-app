@@ -5,7 +5,7 @@ async function leerEstado() {
     const res = await fetch(`${process.env.API_URL}/health`, { cache: "no-store" });
     return await res.json();
   } catch {
-    return { api: "error", db: "desconocido" };
+    return { api: "error", db: "desconocido", storage: "desconocido", chain: "desconocido" };
   }
 }
 
@@ -18,6 +18,8 @@ export default async function Home() {
       <ul>
         <li>API: {estado.api}</li>
         <li>Base de datos: {estado.db}</li>
+        <li>Storage: {estado.storage}</li>
+        <li>Blockchain local: {estado.chain}</li>
       </ul>
     </main>
   );
