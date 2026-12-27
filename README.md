@@ -65,6 +65,13 @@ forge script script/Deploy.s.sol --rpc-url https://sepolia.base.org --account <c
 forge script script/Deploy.s.sol --sig "verificar()" --rpc-url https://sepolia.base.org   # comprueba las conexiones
 ```
 
+## La página en Vercel
+
+El proyecto de Vercel usa la carpeta `web` y no necesita variables. Sin `API_URL`, la tienda lee todo de Base Sepolia
+con las direcciones de `web/app/base-sepolia.js`: se puede mirar sin wallet y comprar con VINPAY. Los pagos en pesos
+necesitan la API, así que por ahora funcionan solo en local. Si los contratos se publican de nuevo, hay que actualizar
+ese archivo.
+
 ## Tests de los contratos
 
 ```bash

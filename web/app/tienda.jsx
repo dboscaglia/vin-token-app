@@ -80,6 +80,7 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
   const [aviso, setAviso] = useState(null); // { tipo: "espera" | "error" | "ok", texto }
   const [recibo, setRecibo] = useState(null);
   const ocupado = aviso?.tipo === "espera";
+  const conPesos = Boolean(contratos.cotizacion); // la cotización viene de la API, que es la que cobra en pesos
 
   const vinpay = { address: contratos.vinpay, abi: vinpayAbi };
   const enVenta = useQuery({
@@ -179,7 +180,7 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
   }
 
   function textoDelBoton(botella) {
-    if (!address) return "Conectá tu wallet o creá una cuenta";
+    if (!address) return conPesos ? "Conectá tu wallet o creá una cuenta" : "Conectá tu wallet para comprar";
     if (botella.vendedor === address) return "La vendés vos";
     if (!cuenta.data) return "Cargando…";
     if (!cuenta.data.conKYC) return "Falta tu KYC";
@@ -203,7 +204,7 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
         )}
       </section>
 
-      {miCuenta ? <MiCuenta cuenta={miCuenta} contratos={contratos} /> : !address && <SinCuenta />}
+      {miCuenta ? <MiCuenta cuenta={miCuenta} contratos={contratos} /> : conPesos && !address && <SinCuenta />}
 
       <div role="status" aria-live="polite">
         {aviso && <p className={`aviso ${aviso.tipo}`}>{aviso.texto}</p>}
@@ -241,20 +242,19 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
               </p>
               <p>{vendedor === lote.bodega ? "Vende la bodega" : "Reventa de un coleccionista"}</p>
               <p className="precio">{enVinpay(precio)}</p>
-              <p>{totalEnPesos(precio, contratos.cotizacion)}</p>
+              {conPesos && <p>{totalEnPesos(precio, contratos.cotizacion)}</p>}
               <div className="botones">
                 {!impedimento && (
                   <button onClick={() => comprar(botella)} disabled={ocupado || cuenta.data.saldo < precio}>
                     {cuenta.data.saldo < precio ? "No te alcanzan los VINPAY" : "Comprar con VINPAY"}
                   </button>
                 )}
-                {!impedimento || usaMiCuenta ? (
+                {conPesos && (!impedimento || usaMiCuenta) && (
                   <button className="secundario" onClick={() => pagarEnPesos(botella)} disabled={ocupado}>
                     Pagar en pesos
                   </button>
-                ) : (
-                  <button disabled>{impedimento}</button>
                 )}
+                {impedimento && !usaMiCuenta && <button disabled>{impedimento}</button>}
               </div>
             </li>
           );
