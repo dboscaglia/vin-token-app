@@ -69,6 +69,7 @@ services:
     environment:
       RPC_URL: http://chain:8545
       TESORERIA: "0x976EA74026E726554dB657fA54763abd0C3a0aa9" # cuenta 6 de Anvil
+      WALLET_DEMO: ${WALLET_DEMO:-}
     volumes:
       - deployments:/deployments
     depends_on:
