@@ -1,0 +1,9 @@
+out
+cache
+broadcast
+deployments
+.github
+test
+lib/**/.git
+lib/**/test
+lib/**/docs

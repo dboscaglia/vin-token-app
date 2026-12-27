@@ -21,6 +21,9 @@ services:
       PGDATABASE: ${POSTGRES_DB}
       STORAGE_URL: http://storage:8333
       CHAIN_URL: http://chain:8545
+      CONTRATOS_FILE: /deployments/31337.json
+    volumes:
+      - deployments:/deployments:ro
     ports:
       - "4000:4000"
     depends_on:
@@ -31,6 +34,8 @@ services:
     build: ./web
     environment:
       API_URL: http://api:4000
+      CHAIN_RPC_PUBLICA: http://127.0.0.1:8546 # la usa el navegador, no el contenedor
+      WALLETCONNECT_PROJECT_ID: ${WALLETCONNECT_PROJECT_ID:-}
     ports:
       - "3000:3000"
     depends_on:
@@ -53,7 +58,25 @@ services:
     entrypoint: ["anvil", "--host", "0.0.0.0", "--port", "8545"]
     ports:
       - "127.0.0.1:8546:8545" # 8546 en la PC: el 8545 ya lo usa otro proyecto
+    healthcheck:
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://127.0.0.1:8545"]
+      interval: 3s
+      retries: 10
+
+  # Publica los contratos y termina. Cada "docker compose up" revisa si hay que repetirlo
+  deploy:
+    build: ./contracts
+    environment:
+      RPC_URL: http://chain:8545
+      TESORERIA: "0x976EA74026E726554dB657fA54763abd0C3a0aa9" # cuenta 6 de Anvil
+    volumes:
+      - deployments:/deployments
+    depends_on:
+      chain:
+        condition: service_healthy
+        restart: true
 
 volumes:
   db_data:
   storage_data:
+  deployments:
