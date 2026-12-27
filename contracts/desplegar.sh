@@ -26,6 +26,16 @@ else
   echo "Contratos publicados y datos de ejemplo cargados."
 fi
 
+GATEWAY=$(direccion gateway)
+ROL=$(cast call "$GATEWAY" "RELAYER_ROLE()(bytes32)" --rpc-url "$RPC_URL")
+if [ "$(cast call "$GATEWAY" "hasRole(bytes32,address)(bool)" "$ROL" "$RELAYER" --rpc-url "$RPC_URL")" = false ]; then
+  enviar "$(direccion vinpay)" "approve(address,uint256)" "$GATEWAY" 50000ether
+  enviar "$GATEWAY" "depositarLiquidez(uint256)" 50000ether
+  # el rol va último: es la marca de que el fondo ya está cargado
+  enviar "$GATEWAY" "grantRole(bytes32,address)" "$ROL" "$RELAYER"
+  echo "Pagos en pesos habilitados, con un fondo de 50.000 VINPAY."
+fi
+
 if [ -n "${WALLET_DEMO:-}" ]; then
   VINO=$(direccion vinToken)
   if [ "$(cast call "$VINO" "esAprobada(address)(bool)" "$WALLET_DEMO" --rpc-url "$RPC_URL")" = true ]; then

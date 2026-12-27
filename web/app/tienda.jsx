@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useQuery } from "@tanstack/react-query";
-import { BaseError, ContractFunctionRevertedError, formatEther, parseEventLogs, UserRejectedRequestError } from "viem";
+import { BaseError, ContractFunctionRevertedError, parseEventLogs, UserRejectedRequestError } from "viem";
 import { useAccount, useConfig } from "wagmi";
 import {
   readContract,
@@ -12,11 +12,15 @@ import {
   waitForTransactionReceipt,
   writeContract,
 } from "wagmi/actions";
-import { gatewayAbi, recibosAbi, vinpayAbi, vinTokenAbi } from "./abis";
+import { gatewayAbi, vinpayAbi, vinTokenAbi } from "./abis";
+import { crearOrden } from "./acciones";
+import { enFecha, enPesos, enVinpay } from "./formato";
+import Orden from "./orden";
+import Recibo, { leerRecibo } from "./recibo";
 
-const enFecha = (segundos) =>
-  new Date(Number(segundos) * 1000).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short", hourCycle: "h23" });
-const enVinpay = (monto) => `${Number(formatEther(monto)).toLocaleString("es-AR")} VINPAY`;
+// la misma cuenta que hace la API al crear la orden: para arriba, en centavos
+const totalEnPesos = (precio, cotizacion) =>
+  enPesos((precio * BigInt(Math.round(cotizacion * 100)) + 10n ** 18n - 1n) / 10n ** 18n);
 
 const mensajes = {
   NoPublicada: () => "Esta botella ya no está en venta.",
@@ -68,7 +72,7 @@ async function leerEnVenta(config, contratos) {
   return botellas.filter(Boolean);
 }
 
-export default function Tienda({ contratos }) {
+export default function Tienda({ contratos, ordenId }) {
   const config = useConfig();
   const chainId = contratos.chainId;
   const { address, chainId: redDeLaWallet } = useAccount();
@@ -154,22 +158,28 @@ export default function Tienda({ contratos }) {
         "Paso 2 de 2, comprar"
       );
       const [pago] = parseEventLogs({ abi: gatewayAbi, eventName: "PagoLiquidado", logs: resultado.logs });
-      const uri = await readContract(config, {
-        address: contratos.recibos,
-        abi: recibosAbi,
-        functionName: "tokenURI",
-        args: [pago.args.reciboId],
-      });
-      setRecibo({ ...(await (await fetch(uri)).json()), hash: resultado.transactionHash });
+      setRecibo(await leerRecibo(config, contratos, pago.args.reciboId, resultado.transactionHash));
       return `La botella ${botella.serie} de ${botella.lote.datos.cantidad} es tuya.`;
     });
+
+  // No usa la wallet para pagar: solo hace falta la dirección que va a recibir la botella
+  async function pagarEnPesos(botella) {
+    setRecibo(null);
+    setAviso({ tipo: "espera", texto: "Creando la orden…" });
+    const { checkout, error } = await crearOrden(botella.id, address);
+    if (error) {
+      setAviso({ tipo: "error", texto: error });
+      enVenta.refetch();
+    } else {
+      window.location.href = checkout;
+    }
+  }
 
   function textoDelBoton(botella) {
     if (!address) return "Conectá tu wallet";
     if (botella.vendedor === address) return "La vendés vos";
     if (!cuenta.data) return "Cargando…";
     if (!cuenta.data.conKYC) return "Falta tu KYC";
-    if (cuenta.data.saldo < botella.precio) return "Saldo insuficiente";
     return null;
   }
 
@@ -194,27 +204,8 @@ export default function Tienda({ contratos }) {
         {aviso && <p className={`aviso ${aviso.tipo}`}>{aviso.texto}</p>}
       </div>
 
-      {recibo && (
-        <section className="recibo">
-          <img src={recibo.image} alt="" width="140" height="140" />
-          <div>
-            <h2>{recibo.name}</h2>
-            <p>{recibo.description}</p>
-            <dl>
-              {recibo.attributes.map(({ trait_type, value, display_type }) => (
-                <div key={trait_type}>
-                  <dt>{trait_type}</dt>
-                  <dd>{display_type === "date" ? enFecha(value) : value}</dd>
-                </div>
-              ))}
-              <div>
-                <dt>Transacción</dt>
-                <dd>{recibo.hash}</dd>
-              </div>
-            </dl>
-          </div>
-        </section>
-      )}
+      {recibo && <Recibo recibo={recibo} />}
+      {ordenId && <Orden id={ordenId} contratos={contratos} />}
 
       <h2>Botellas en venta</h2>
       {enVenta.isPending && <p>Leyendo la blockchain…</p>}
@@ -239,9 +230,19 @@ export default function Tienda({ contratos }) {
               </p>
               <p>{vendedor === lote.bodega ? "Vende la bodega" : "Reventa de un coleccionista"}</p>
               <p className="precio">{enVinpay(precio)}</p>
-              <button onClick={() => comprar(botella)} disabled={ocupado || impedimento !== null}>
-                {impedimento ?? "Comprar"}
-              </button>
+              <p>{totalEnPesos(precio, contratos.cotizacion)}</p>
+              {impedimento ? (
+                <button disabled>{impedimento}</button>
+              ) : (
+                <div className="botones">
+                  <button onClick={() => comprar(botella)} disabled={ocupado || cuenta.data.saldo < precio}>
+                    {cuenta.data.saldo < precio ? "No te alcanzan los VINPAY" : "Comprar con VINPAY"}
+                  </button>
+                  <button className="secundario" onClick={() => pagarEnPesos(botella)} disabled={ocupado}>
+                    Pagar en pesos
+                  </button>
+                </div>
+              )}
             </li>
           );
         })}

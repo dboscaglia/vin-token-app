@@ -12,7 +12,8 @@ async function pedir(ruta) {
   }
 }
 
-export default async function Home() {
+export default async function Home({ searchParams }) {
+  const { orden } = await searchParams;
   const [salud, contratos] = await Promise.all([pedir("/health"), pedir("/contratos")]);
   const estado = salud.datos ?? { api: "error" };
   return (
@@ -28,7 +29,7 @@ export default async function Home() {
             projectId: process.env.WALLETCONNECT_PROJECT_ID ?? "",
           }}
         >
-          <Tienda contratos={contratos.datos} />
+          <Tienda contratos={contratos.datos} ordenId={typeof orden === "string" ? orden : null} />
         </Proveedores>
       ) : (
         <p className="aviso error">

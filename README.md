@@ -19,6 +19,18 @@ publican de nuevo.
 
 Las cuentas de prueba salen de Anvil y sus claves son públicas: nunca se usan en una red real.
 
+## Pagos en pesos
+
+Sin credenciales, los pagos en pesos usan un Mercado Pago simulado. Para usar el real en modo de prueba, se completan
+`MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `MP_NOTIFICATION_URL` y `WEB_URL` en `.env`.
+
+La orden pasa por estos estados: `PENDING` → `PAID` → `SETTLED`. Si la compra falla en la blockchain, termina en
+`FAILED` → `REFUNDED`.
+
+```bash
+docker compose exec api npm test
+```
+
 ## Tests de los contratos
 
 ```bash
