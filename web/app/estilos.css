@@ -1,0 +1,114 @@
+:root {
+  --vino: #6d1531;
+  --linea: #e4dcd3;
+}
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #2b2024;
+  background: #fbf8f4;
+}
+main {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+button {
+  font: inherit;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--vino);
+  border-radius: 0.5rem;
+  color: #fff;
+  background: var(--vino);
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+button.secundario {
+  color: var(--vino);
+  background: transparent;
+}
+.cuenta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.aviso {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: #f1ece5;
+}
+.aviso.error {
+  color: #8a1212;
+  background: #fbe6e4;
+}
+.aviso.ok {
+  color: #17522e;
+  background: #e2f2e7;
+}
+.botellas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+.botellas li,
+.recibo {
+  padding: 1rem;
+  border: 1px solid var(--linea);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+.botellas li {
+  display: flex;
+  flex-direction: column;
+}
+.botellas h3,
+.botellas p {
+  margin: 0 0 0.5rem;
+}
+.botellas .precio {
+  margin-top: auto;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.recibo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+.recibo > div {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.recibo h2 {
+  margin-top: 0;
+}
+.recibo dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+}
+.recibo dt {
+  font-weight: 600;
+}
+.recibo dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+footer {
+  margin-top: 3rem;
+  border-top: 1px solid var(--linea);
+  font-size: 0.9rem;
+}
