@@ -1,7 +1,9 @@
 import express from "express";
 import pg from "pg";
-import { isAddress } from "viem";
+import { getAddress, isAddress, isHex } from "viem";
 import * as chain from "./chain.js";
+import { crearCuentas, PedidoInvalido, TABLAS } from "./cuentas.js";
+import * as custodia from "./custodia.js";
 import * as mp from "./mercadopago.js";
 import { crearServicio, OrdenRechazada, TABLA } from "./ordenes.js";
 
@@ -13,6 +15,7 @@ pool.on("error", (err) => console.error("Error de base:", err.message));
 const cotizacion = Number(process.env.COTIZACION_ARS);
 if (!(cotizacion > 0)) throw new Error("COTIZACION_ARS tiene que ser un número mayor que cero");
 const ordenes = crearServicio({ pool, mp, chain, cotizacion });
+const cuentas = crearCuentas({ pool, chain: custodia });
 
 const chequeos = {
   db: () => pool.query("select 1"),
@@ -50,8 +53,33 @@ app.get("/contratos", async (req, res) => {
   }
 });
 
+const tokenDe = (req) => req.get("authorization")?.replace(/^Bearer /, "");
+
+async function conCuenta(req, res, next) {
+  req.cuenta = await cuentas.deSesion(tokenDe(req));
+  if (!req.cuenta) return res.status(401).json({ error: "Entrá a tu cuenta." });
+  next();
+}
+
+app.post("/cuentas", async (req, res) => res.status(201).json(await cuentas.registrar(req.body ?? {})));
+app.post("/sesiones", async (req, res) => res.status(201).json(await cuentas.entrar(req.body ?? {})));
+app.delete("/sesiones", conCuenta, async (req, res) => {
+  await cuentas.salir(tokenDe(req));
+  res.json({});
+});
+app.get("/cuenta", conCuenta, (req, res) => res.json({ email: req.cuenta.email, wallet: req.cuenta.wallet }));
+
+app.post("/retiros", conCuenta, async (req, res) => {
+  const { tokenId, wallet, firma } = req.body ?? {};
+  if (!/^\d{1,30}$/.test(tokenId) || !isAddress(wallet ?? "") || !isHex(firma))
+    return res.status(400).json({ error: "Faltan la botella, la wallet o la firma." });
+  res.json(await cuentas.retirar(req.cuenta, { tokenId: BigInt(tokenId), wallet: getAddress(wallet), firma }));
+});
+
 app.post("/ordenes", async (req, res) => {
-  const { tokenId, comprador } = req.body ?? {};
+  const { tokenId } = req.body ?? {};
+  // sin una wallet propia, la botella va a la que la plataforma le guarda a esa cuenta
+  const comprador = req.body?.comprador ?? (await cuentas.deSesion(tokenDe(req)))?.wallet;
   if (!/^\d{1,30}$/.test(tokenId) || !isAddress(comprador ?? ""))
     return res.status(400).json({ error: "Faltan la botella o la wallet." });
   try {
@@ -80,6 +108,7 @@ app.post("/webhooks/mercadopago", async (req, res) => {
 });
 
 app.use((err, req, res, next) => {
+  if (err instanceof PedidoInvalido) return res.status(409).json({ error: err.message });
   console.error(`${req.method} ${req.path}:`, err.message);
   res.status(err.status ?? 500).json({ error: "No se pudo completar el pedido. Probá de nuevo." });
 });
@@ -98,5 +127,6 @@ async function avanzar() {
 }
 
 await pool.query(TABLA);
+await pool.query(TABLAS);
 setInterval(avanzar, 5000);
 app.listen(4000, () => console.log("API en el puerto 4000"));

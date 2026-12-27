@@ -36,8 +36,15 @@ if [ "$(cast call "$GATEWAY" "hasRole(bytes32,address)(bool)" "$ROL" "$RELAYER" 
   echo "Pagos en pesos habilitados, con un fondo de 50.000 VINPAY."
 fi
 
+VINO=$(direccion vinToken)
+ROL=$(cast call "$VINO" "KYC_ROLE()(bytes32)" --rpc-url "$RPC_URL")
+if [ "$(cast call "$VINO" "hasRole(bytes32,address)(bool)" "$ROL" "$CUSTODIO" --rpc-url "$RPC_URL")" = false ]; then
+  enviar "$(direccion vinpay)" "transfer(address,uint256)" "$CUSTODIO" 1000ether # para el cargo de los retiros
+  enviar "$VINO" "grantRole(bytes32,address)" "$ROL" "$CUSTODIO"
+  echo "Compras sin wallet habilitadas."
+fi
+
 if [ -n "${WALLET_DEMO:-}" ]; then
-  VINO=$(direccion vinToken)
   if [ "$(cast call "$VINO" "esAprobada(address)(bool)" "$WALLET_DEMO" --rpc-url "$RPC_URL")" = true ]; then
     echo "La wallet $WALLET_DEMO ya estaba habilitada."
   else

@@ -14,6 +14,7 @@ import {
 } from "wagmi/actions";
 import { gatewayAbi, vinpayAbi, vinTokenAbi } from "./abis";
 import { crearOrden } from "./acciones";
+import { MiCuenta, SinCuenta } from "./cuenta";
 import { enFecha, enPesos, enVinpay } from "./formato";
 import Orden from "./orden";
 import Recibo, { leerRecibo } from "./recibo";
@@ -72,7 +73,7 @@ async function leerEnVenta(config, contratos) {
   return botellas.filter(Boolean);
 }
 
-export default function Tienda({ contratos, ordenId }) {
+export default function Tienda({ contratos, ordenId, miCuenta }) {
   const config = useConfig();
   const chainId = contratos.chainId;
   const { address, chainId: redDeLaWallet } = useAccount();
@@ -103,6 +104,9 @@ export default function Tienda({ contratos, ordenId }) {
       return { saldo, conKYC };
     },
   });
+
+  // Las compras en pesos van a la wallet conectada; sin una habilitada, a la que guarda la plataforma
+  const usaMiCuenta = Boolean(miCuenta) && !cuenta.data?.conKYC;
 
   // Simular primero evita pagar gas por una transacción que va a fallar, y dice el motivo
   async function enviar(llamada, texto) {
@@ -162,11 +166,10 @@ export default function Tienda({ contratos, ordenId }) {
       return `La botella ${botella.serie} de ${botella.lote.datos.cantidad} es tuya.`;
     });
 
-  // No usa la wallet para pagar: solo hace falta la dirección que va a recibir la botella
   async function pagarEnPesos(botella) {
     setRecibo(null);
     setAviso({ tipo: "espera", texto: "Creando la orden…" });
-    const { checkout, error } = await crearOrden(botella.id, address);
+    const { checkout, error } = await crearOrden(botella.id, usaMiCuenta ? undefined : address);
     if (error) {
       setAviso({ tipo: "error", texto: error });
       enVenta.refetch();
@@ -176,7 +179,7 @@ export default function Tienda({ contratos, ordenId }) {
   }
 
   function textoDelBoton(botella) {
-    if (!address) return "Conectá tu wallet";
+    if (!address) return "Conectá tu wallet o creá una cuenta";
     if (botella.vendedor === address) return "La vendés vos";
     if (!cuenta.data) return "Cargando…";
     if (!cuenta.data.conKYC) return "Falta tu KYC";
@@ -200,6 +203,8 @@ export default function Tienda({ contratos, ordenId }) {
         )}
       </section>
 
+      {miCuenta ? <MiCuenta cuenta={miCuenta} contratos={contratos} /> : !address && <SinCuenta />}
+
       <div role="status" aria-live="polite">
         {aviso && <p className={`aviso ${aviso.tipo}`}>{aviso.texto}</p>}
       </div>
@@ -208,6 +213,12 @@ export default function Tienda({ contratos, ordenId }) {
       {ordenId && <Orden id={ordenId} contratos={contratos} />}
 
       <h2>Botellas en venta</h2>
+      {miCuenta && (
+        <p>
+          Lo que pagues en pesos va a{" "}
+          <strong>{usaMiCuenta ? "tu cuenta de Vin Token" : "la wallet que tenés conectada"}</strong>.
+        </p>
+      )}
       {enVenta.isPending && <p>Leyendo la blockchain…</p>}
       {enVenta.isError && <p className="aviso error">No se pudo leer la blockchain.</p>}
       {enVenta.data?.length === 0 && <p>No hay botellas en venta.</p>}
@@ -231,18 +242,20 @@ export default function Tienda({ contratos, ordenId }) {
               <p>{vendedor === lote.bodega ? "Vende la bodega" : "Reventa de un coleccionista"}</p>
               <p className="precio">{enVinpay(precio)}</p>
               <p>{totalEnPesos(precio, contratos.cotizacion)}</p>
-              {impedimento ? (
-                <button disabled>{impedimento}</button>
-              ) : (
-                <div className="botones">
+              <div className="botones">
+                {!impedimento && (
                   <button onClick={() => comprar(botella)} disabled={ocupado || cuenta.data.saldo < precio}>
                     {cuenta.data.saldo < precio ? "No te alcanzan los VINPAY" : "Comprar con VINPAY"}
                   </button>
+                )}
+                {!impedimento || usaMiCuenta ? (
                   <button className="secundario" onClick={() => pagarEnPesos(botella)} disabled={ocupado}>
                     Pagar en pesos
                   </button>
-                </div>
-              )}
+                ) : (
+                  <button disabled>{impedimento}</button>
+                )}
+              </div>
             </li>
           );
         })}

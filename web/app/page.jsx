@@ -1,11 +1,12 @@
+import { cookies } from "next/headers";
 import Proveedores from "./proveedores";
 import Tienda from "./tienda";
 
 export const dynamic = "force-dynamic";
 
-async function pedir(ruta) {
+async function pedir(ruta, headers) {
   try {
-    const res = await fetch(`${process.env.API_URL}${ruta}`, { cache: "no-store" });
+    const res = await fetch(`${process.env.API_URL}${ruta}`, { cache: "no-store", headers });
     return { ok: res.ok, datos: await res.json() };
   } catch {
     return { ok: false, datos: null };
@@ -14,7 +15,12 @@ async function pedir(ruta) {
 
 export default async function Home({ searchParams }) {
   const { orden } = await searchParams;
-  const [salud, contratos] = await Promise.all([pedir("/health"), pedir("/contratos")]);
+  const sesion = (await cookies()).get("sesion")?.value;
+  const [salud, contratos, cuenta] = await Promise.all([
+    pedir("/health"),
+    pedir("/contratos"),
+    sesion ? pedir("/cuenta", { Authorization: `Bearer ${sesion}` }) : { ok: false },
+  ]);
   const estado = salud.datos ?? { api: "error" };
   return (
     <main>
@@ -29,7 +35,11 @@ export default async function Home({ searchParams }) {
             projectId: process.env.WALLETCONNECT_PROJECT_ID ?? "",
           }}
         >
-          <Tienda contratos={contratos.datos} ordenId={typeof orden === "string" ? orden : null} />
+          <Tienda
+            contratos={contratos.datos}
+            ordenId={typeof orden === "string" ? orden : null}
+            miCuenta={cuenta.ok ? cuenta.datos : null}
+          />
         </Proveedores>
       ) : (
         <p className="aviso error">

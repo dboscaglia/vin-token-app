@@ -25,6 +25,8 @@ services:
       COTIZACION_ARS: ${COTIZACION_ARS:-1500}
       WEB_URL: ${WEB_URL:-http://localhost:3000}
       RELAYER_ADDRESS: "0x14dC79964da2C08b23698B3D3cc7Ca32193d9955" # cuenta 7 de Anvil
+      CUSTODIO_ADDRESS: "0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f" # cuenta 8 de Anvil
+      CUSTODIA_FRASE: ${CUSTODIA_FRASE:-}
       # Sin MP_ACCESS_TOKEN se usa el Mercado Pago simulado
       MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
       MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
@@ -88,6 +90,7 @@ services:
       RPC_URL: http://chain:8545
       TESORERIA: "0x976EA74026E726554dB657fA54763abd0C3a0aa9" # cuenta 6 de Anvil
       RELAYER: "0x14dC79964da2C08b23698B3D3cc7Ca32193d9955" # cuenta 7: liquida las compras en pesos
+      CUSTODIO: "0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f" # cuenta 8: atiende a los compradores sin wallet
       WALLET_DEMO: ${WALLET_DEMO:-}
     volumes:
       - deployments:/deployments

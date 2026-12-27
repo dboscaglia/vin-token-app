@@ -31,6 +31,12 @@ La orden pasa por estos estados: `PENDING` → `PAID` → `SETTLED`. Si la compr
 docker compose exec api npm test
 ```
 
+## Comprar sin wallet
+
+Quien no tiene wallet crea una cuenta, y la plataforma le guarda la botella en una wallet propia de esa cuenta. Las
+claves de esas wallets salen de `CUSTODIA_FRASE` y no se guardan en la base. Para llevarse la botella, el comprador
+conecta su wallet y firma un mensaje; la plataforma paga el gas y el cargo. La verificación de identidad es simulada.
+
 ## Tests de los contratos
 
 ```bash
