@@ -22,7 +22,15 @@ Las cuentas de prueba salen de Anvil y sus claves son públicas: nunca se usan e
 ## Pagos en pesos
 
 Sin credenciales, los pagos en pesos usan un Mercado Pago simulado. Para usar el real en modo de prueba, se completan
-`MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `MP_NOTIFICATION_URL` y `WEB_URL` en `.env`.
+`MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` en `.env`, y se prende el túnel por el que Mercado Pago avisa los pagos:
+
+```bash
+docker compose run --rm --no-deps api node probar-mercadopago.js   # comprueba las credenciales
+docker compose up -d tunel                                         # prende el túnel
+docker compose stop tunel                                          # lo apaga
+```
+
+Mientras está prendido, desde internet solo se llega al aviso de pago y a la vuelta a la tienda.
 
 La orden pasa por estos estados: `PENDING` → `PAID` → `SETTLED`. Si la compra falla en la blockchain, termina en
 `FAILED` → `REFUNDED`.

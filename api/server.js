@@ -97,7 +97,7 @@ app.get("/ordenes/:id", async (req, res) => {
   res.json({ id, tokenId: token_id, precio, cotizacion, centavos, estado, txHash: tx_hash, reciboId: recibo_id, detalle });
 });
 
-app.post("/webhooks/mercadopago", async (req, res) => {
+async function recibirAviso(req, res) {
   const pagoId = req.query["data.id"];
   const valida = mp.firmaValida({ firma: req.get("x-signature"), requestId: req.get("x-request-id"), pagoId });
   if (!valida) return res.status(401).end();
@@ -105,13 +105,21 @@ app.post("/webhooks/mercadopago", async (req, res) => {
   if (req.query.type === "payment") await ordenes.recibirPago(pagoId);
   res.status(200).end();
   avanzar();
-});
+}
+app.post("/webhooks/mercadopago", recibirAviso);
 
-app.use((err, req, res, next) => {
+// Lo único que se ve desde internet cuando el túnel está prendido: el aviso de pago y la vuelta a la tienda
+const puerta = express();
+puerta.post("/webhooks/mercadopago", recibirAviso);
+puerta.get("/volver", (req, res) => res.redirect(`${process.env.WEB_URL}/?orden=${encodeURIComponent(req.query.orden)}`));
+
+function responderError(err, req, res, next) {
   if (err instanceof PedidoInvalido) return res.status(409).json({ error: err.message });
   console.error(`${req.method} ${req.path}:`, err.message);
   res.status(err.status ?? 500).json({ error: "No se pudo completar el pedido. Probá de nuevo." });
-});
+}
+app.use(responderError);
+puerta.use(responderError);
 
 let avanzando = false;
 async function avanzar() {
@@ -130,3 +138,4 @@ await pool.query(TABLA);
 await pool.query(TABLAS);
 setInterval(avanzar, 5000);
 app.listen(4000, () => console.log("API en el puerto 4000"));
+puerta.listen(4001);

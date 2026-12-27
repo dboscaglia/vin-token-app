@@ -1,13 +1,35 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 // Con credenciales en .env se usa Mercado Pago; sin ellas, el simulador. El código es el mismo
-const { MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET, MP_NOTIFICATION_URL, MP_SIMULADO_URL, MP_SIMULADO_SECRETO, WEB_URL } =
+const { MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET, MP_URL_PUBLICA, TUNEL_URL, MP_SIMULADO_URL, MP_SIMULADO_SECRETO, WEB_URL } =
   process.env;
-const real = Boolean(MP_ACCESS_TOKEN);
-if (real && !MP_WEBHOOK_SECRET) throw new Error("Falta MP_WEBHOOK_SECRET: sin él no se puede validar quién avisa");
+// hacen falta las dos: sin el secreto no se puede saber si el aviso de un pago es de Mercado Pago
+const real = Boolean(MP_ACCESS_TOKEN && MP_WEBHOOK_SECRET);
+if (!real && !MP_SIMULADO_URL) throw new Error("Faltan MP_ACCESS_TOKEN y MP_WEBHOOK_SECRET");
+console.log(real ? "Pagos en pesos con Mercado Pago" : "Pagos en pesos con el Mercado Pago simulado");
 const base = real ? "https://api.mercadopago.com" : MP_SIMULADO_URL;
 const secreto = real ? MP_WEBHOOK_SECRET : MP_SIMULADO_SECRETO;
-const avisarA = real ? MP_NOTIFICATION_URL : "http://api:4000/webhooks/mercadopago";
+
+/** Mercado Pago solo acepta direcciones https públicas, así que avisa y vuelve por el túnel */
+async function direcciones(id) {
+  if (!real) return { aviso: "http://api:4000/webhooks/mercadopago", vuelta: `${WEB_URL}/?orden=${id}` };
+  const publica = MP_URL_PUBLICA || (await direccionDelTunel());
+  // source_news evita los avisos del formato viejo, que no vienen firmados
+  return {
+    aviso: `${publica}/webhooks/mercadopago?source_news=webhooks`,
+    vuelta: `${publica}/volver?orden=${id}`,
+  };
+}
+
+// La dirección del túnel cambia cada vez que se prende, por eso se le pregunta a él
+async function direccionDelTunel() {
+  try {
+    const res = await fetch(`${TUNEL_URL}/quicktunnel`, { signal: AbortSignal.timeout(3_000) });
+    const { hostname } = await res.json();
+    if (hostname) return `https://${hostname}`;
+  } catch {}
+  throw new Error("El túnel está apagado, y sin él Mercado Pago no puede avisar que se pagó");
+}
 
 async function llamar(ruta, { cuerpo, idempotencia } = {}) {
   const res = await fetch(`${base}${ruta}`, {
@@ -26,7 +48,7 @@ async function llamar(ruta, { cuerpo, idempotencia } = {}) {
 
 /** Crea el checkout y devuelve la dirección donde paga el comprador */
 export async function crearCheckout({ id, titulo, centavos, vence }) {
-  const volver = `${WEB_URL}/?orden=${id}`;
+  const { aviso, vuelta } = await direcciones(id);
   const preferencia = await llamar("/checkout/preferences", {
     idempotencia: id,
     cuerpo: {
@@ -35,12 +57,9 @@ export async function crearCheckout({ id, titulo, centavos, vence }) {
       binary_mode: true, // aprobado o rechazado, sin pagos pendientes
       expires: true,
       expiration_date_to: vence.toISOString().replace("Z", "+00:00"),
-      ...(avisarA && { notification_url: avisarA }),
-      // Mercado Pago solo acepta volver a direcciones https; el simulador, a cualquiera
-      ...((!real || WEB_URL.startsWith("https://")) && {
-        back_urls: { success: volver, failure: volver, pending: volver },
-        auto_return: "approved",
-      }),
+      notification_url: aviso,
+      back_urls: { success: vuelta, failure: vuelta, pending: vuelta },
+      auto_return: "approved",
     },
   });
   return preferencia.init_point;
