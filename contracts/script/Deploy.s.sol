@@ -29,6 +29,7 @@ contract Deploy is Script {
 
         // En un ensayo sin --broadcast no hay contratos publicados, así que no se guarda nada
         if (!vm.isContext(VmSafe.ForgeContext.ScriptBroadcast)) return;
+        vm.createDir("deployments", true); // en una copia recién bajada del repo todavía no existe
         string memory json = "contratos";
         vm.serializeUint(json, "chainId", block.chainid);
         vm.serializeAddress(json, "vinpay", address(vinpay));

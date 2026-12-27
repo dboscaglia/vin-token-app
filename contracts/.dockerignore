@@ -2,6 +2,7 @@ out
 cache
 broadcast
 deployments
+.env
 .github
 test
 lib/**/.git

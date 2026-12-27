@@ -45,6 +45,26 @@ Quien no tiene wallet crea una cuenta, y la plataforma le guarda la botella en u
 claves de esas wallets salen de `CUSTODIA_FRASE` y no se guardan en la base. Para llevarse la botella, el comprador
 conecta su wallet y firma un mensaje; la plataforma paga el gas y el cargo. La verificación de identidad es simulada.
 
+## Base Sepolia
+
+Los contratos están publicados en Base Sepolia (chain ID 84532) y verificados con Sourcify:
+
+| Contrato | Dirección |
+|---|---|
+| `VINPAY` | [`0x760899b2Bd0697439B54C67ca9a211f6CDd28f8C`](https://base-sepolia.blockscout.com/address/0x760899b2Bd0697439B54C67ca9a211f6CDd28f8C) |
+| `VinToken` | [`0x1DE37eA985aFCE0fcA1781d2d076Fc5A440b31Ee`](https://base-sepolia.blockscout.com/address/0x1DE37eA985aFCE0fcA1781d2d076Fc5A440b31Ee) |
+| `ReceiptNFT` | [`0x968a5aF8C02eeD1F1d14c7986A022aEE6EDd0324`](https://base-sepolia.blockscout.com/address/0x968a5aF8C02eeD1F1d14c7986A022aEE6EDd0324) |
+| `PaymentGateway` | [`0x14a0c92D88446b3b4d458D806b94899fde3a4766`](https://base-sepolia.blockscout.com/address/0x14a0c92D88446b3b4d458D806b94899fde3a4766) |
+
+Para publicarlos se usa una cuenta guardada cifrada con `cast wallet`, sin claves en el repositorio:
+
+```bash
+cd contracts
+forge script script/Deploy.s.sol --rpc-url https://sepolia.base.org --account <cuenta> --sender <dirección> \
+  --broadcast --slow --verify --verifier sourcify
+forge script script/Deploy.s.sol --sig "verificar()" --rpc-url https://sepolia.base.org   # comprueba las conexiones
+```
+
 ## Tests de los contratos
 
 ```bash
