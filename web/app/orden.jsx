@@ -32,10 +32,7 @@ export default function Orden({ id, contratos }) {
   });
 
   useEffect(() => {
-    if (liquidada) {
-      queryClient.invalidateQueries({ queryKey: ["enVenta"] });
-      queryClient.invalidateQueries({ queryKey: ["enCustodia"] });
-    }
+    if (liquidada) queryClient.invalidateQueries({ queryKey: ["botellas"] });
   }, [liquidada, queryClient]);
 
   if (!orden) return <p className="aviso">Buscando tu orden…</p>;

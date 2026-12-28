@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAccount, useConfig } from "wagmi";
-import { readContract, signMessage } from "wagmi/actions";
-import { vinTokenAbi } from "./abis";
+import { signMessage } from "wagmi/actions";
 import { entrar, registrar, retirar, salir } from "./acciones";
 
 const campos = {
@@ -82,29 +81,12 @@ export function SinCuenta() {
   );
 }
 
-export function MiCuenta({ cuenta, contratos }) {
+export function MiCuenta({ cuenta, botellas }) {
   const config = useConfig();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { address } = useAccount();
   const [aviso, setAviso] = useState(null);
-  const vino = { address: contratos.vinToken, abi: vinTokenAbi };
-
-  // shortcut: revisa todas las botellas una por una, pasar a la base de datos cuando haya cientos
-  const botellas = useQuery({
-    queryKey: ["enCustodia", contratos.gateway, cuenta.wallet],
-    refetchInterval: 10_000,
-    queryFn: async () => {
-      const total = Number(await readContract(config, { ...vino, functionName: "totalEmitidas" }));
-      const ids = Array.from({ length: total }, (_, i) => BigInt(i + 1));
-      const titulares = await Promise.all(
-        // una botella ya retirada de la cava no tiene titular, y el contrato responde con un error
-        ids.map((id) => readContract(config, { ...vino, functionName: "ownerOf", args: [id] }).catch(() => null))
-      );
-      return ids.filter((_, i) => titulares[i] === cuenta.wallet);
-    },
-  });
-
   async function pasar(tokenId) {
     setAviso({ tipo: "espera", texto: "Firmá el mensaje en tu wallet. No cuesta nada." });
     try {
@@ -143,10 +125,9 @@ export function MiCuenta({ cuenta, contratos }) {
       <div role="status" aria-live="polite">
         {aviso && <p className={`aviso ${aviso.tipo}`}>{aviso.texto}</p>}
       </div>
-      {botellas.isError && <p className="aviso error">No se pudieron leer tus botellas.</p>}
-      {botellas.data?.length === 0 && <p>Todavía no tenés botellas guardadas acá.</p>}
+      {botellas?.length === 0 && <p>Todavía no tenés botellas guardadas acá.</p>}
       <ul>
-        {botellas.data?.map((id) => (
+        {botellas?.map(({ id }) => (
           <li key={id}>
             Botella #{String(id)}{" "}
             <button onClick={() => pasar(id)} disabled={!address || aviso?.tipo === "espera"}>

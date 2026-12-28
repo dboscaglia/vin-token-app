@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { useQuery } from "@tanstack/react-query";
-import { BaseError, ContractFunctionRevertedError, parseEventLogs, UserRejectedRequestError } from "viem";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BaseError, parseEventLogs, UserRejectedRequestError } from "viem";
 import { useAccount, useConfig } from "wagmi";
 import {
   readContract,
@@ -14,10 +14,12 @@ import {
 } from "wagmi/actions";
 import { gatewayAbi, vinpayAbi, vinTokenAbi } from "./abis";
 import { crearOrden } from "./acciones";
+import { leerBotellas, rechazo } from "./blockchain";
+import { Custodia, MisBotellas, PanelCava } from "./botellas";
 import { MiCuenta, SinCuenta } from "./cuenta";
 import { enFecha, enPesos, enVinpay } from "./formato";
 import Orden from "./orden";
-import Recibo, { leerRecibo } from "./recibo";
+import Recibo, { leerRecibo, MisRecibos } from "./recibo";
 
 // la misma cuenta que hace la API al crear la orden: para arriba, en centavos
 const totalEnPesos = (precio, cotizacion) =>
@@ -27,8 +29,14 @@ const mensajes = {
   NoPublicada: () => "Esta botella ya no está en venta.",
   PrecioSuperaMaximo: ([precio, maximo]) =>
     `El precio subió a ${enVinpay(precio)} y habías aceptado hasta ${enVinpay(maximo)}. No se te cobró nada.`,
-  DestinatarioSinKYC: () => "Tu wallet no tiene la verificación de identidad (KYC) aprobada.",
-  WalletSinKYC: () => "La wallet que vende tiene la verificación de identidad (KYC) suspendida.",
+  DestinatarioSinKYC: () => "La wallet que recibe la botella no tiene la verificación de identidad (KYC) aprobada.",
+  WalletSinKYC: () => "La wallet dueña de la botella tiene la verificación de identidad (KYC) suspendida.",
+  NoEsElTitular: () => "Esta botella ya no es tuya.",
+  NoEsLaCava: () => "Eso solo lo puede hacer la cava que guarda la botella.",
+  CustodiaImpaga: ([, hasta]) => `La custodia está paga hasta el ${enFecha(hasta)}. Ponela al día para retirar la botella.`,
+  CanjeYaAprobado: () => "La cava ya aprobó el canje, así que solo ella puede cancelarlo.",
+  CanjeNoAprobado: () => "La cava todavía no aprobó el canje.",
+  LoteConIncidencia: () => "La cava informó un problema en este lote y los retiros están frenados.",
   EnforcedPause: () => "Las operaciones están en pausa.",
   ERC721InsufficientApproval: () => "El vendedor retiró el permiso para vender esta botella.",
   ERC20InsufficientBalance: () => "No te alcanza el saldo de VINPAY.",
@@ -39,42 +47,16 @@ const mensajes = {
 function explicar(error) {
   if (error instanceof BaseError) {
     if (error.walk((e) => e instanceof UserRejectedRequestError)) return "Cancelaste la operación en tu wallet.";
-    const motivo = error.walk((e) => e instanceof ContractFunctionRevertedError)?.data;
+    const motivo = rechazo(error);
     if (motivo && mensajes[motivo.errorName]) return mensajes[motivo.errorName](motivo.args);
   }
   console.error(error);
   return error.shortMessage ?? error.message;
 }
 
-// shortcut: revisa todas las botellas una por una, pasar a la base de datos cuando haya cientos
-async function leerEnVenta(config, contratos) {
-  const vino = { address: contratos.vinToken, abi: vinTokenAbi };
-  const total = await readContract(config, { ...vino, functionName: "totalEmitidas" });
-  const botellas = await Promise.all(
-    Array.from({ length: Number(total) }, async (_, i) => {
-      const id = BigInt(i + 1);
-      const [vendedor, precio] = await readContract(config, {
-        address: contratos.gateway,
-        abi: gatewayAbi,
-        functionName: "publicaciones",
-        args: [id],
-      });
-      if (precio === 0n) return null;
-      const [titular, autorizado, [, loteId, serie]] = await Promise.all([
-        readContract(config, { ...vino, functionName: "ownerOf", args: [id] }),
-        readContract(config, { ...vino, functionName: "getApproved", args: [id] }),
-        readContract(config, { ...vino, functionName: "botellas", args: [id] }),
-      ]);
-      if (titular !== vendedor || autorizado.toLowerCase() !== contratos.gateway.toLowerCase()) return null;
-      const lote = await readContract(config, { ...vino, functionName: "lote", args: [loteId] });
-      return { id, vendedor, precio, serie, lote };
-    })
-  );
-  return botellas.filter(Boolean);
-}
-
 export default function Tienda({ contratos, ordenId, miCuenta }) {
   const config = useConfig();
+  const queryClient = useQueryClient();
   const chainId = contratos.chainId;
   const { address, chainId: redDeLaWallet } = useAccount();
   const [aviso, setAviso] = useState(null); // { tipo: "espera" | "error" | "ok", texto }
@@ -83,11 +65,12 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
   const conPesos = Boolean(contratos.cotizacion); // la cotización viene de la API, que es la que cobra en pesos
 
   const vinpay = { address: contratos.vinpay, abi: vinpayAbi };
-  const enVenta = useQuery({
-    queryKey: ["enVenta", contratos.gateway],
-    queryFn: () => leerEnVenta(config, contratos),
+  const botellas = useQuery({
+    queryKey: ["botellas", contratos.gateway],
+    queryFn: () => leerBotellas(config, contratos),
     refetchInterval: 10_000,
   });
+  const enVenta = botellas.data?.filter(({ precio }) => precio > 0n);
   const cuenta = useQuery({
     queryKey: ["cuenta", contratos.gateway, address],
     enabled: Boolean(address),
@@ -115,7 +98,9 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
     const { request } = await simulateContract(config, { ...llamada, account: address, chainId });
     const hash = await writeContract(config, request);
     setAviso({ tipo: "espera", texto: `${texto}: esperando a la blockchain…` });
-    const resultado = await waitForTransactionReceipt(config, { hash, chainId });
+    // en una red pública responde más de un nodo: con otro bloque, el próximo paso ya ve este
+    const confirmations = chainId === 31337 ? 1 : 2;
+    const resultado = await waitForTransactionReceipt(config, { hash, chainId, confirmations });
     if (resultado.status !== "success") throw new Error("La blockchain rechazó la transacción.");
     return resultado;
   }
@@ -129,8 +114,24 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
     } catch (error) {
       setAviso({ tipo: "error", texto: explicar(error) });
     }
-    enVenta.refetch();
-    cuenta.refetch();
+    queryClient.invalidateQueries();
+  }
+
+  async function autorizarPago(monto, texto = "Autorizar el pago") {
+    const permiso = await readContract(config, {
+      ...vinpay,
+      functionName: "allowance",
+      args: [address, contratos.gateway],
+    });
+    // se autoriza el monto justo, no uno ilimitado
+    if (permiso < monto) await enviar({ ...vinpay, functionName: "approve", args: [contratos.gateway, monto] }, texto);
+  }
+
+  /** Envía una operación que cobra y muestra su recibo */
+  async function cobrarCon(llamada, texto) {
+    const resultado = await enviar(llamada, texto);
+    const [pago] = parseEventLogs({ abi: gatewayAbi, eventName: "PagoLiquidado", logs: resultado.logs });
+    setRecibo(await leerRecibo(config, contratos, pago.args.reciboId, resultado.transactionHash));
   }
 
   const reclamar = () =>
@@ -141,19 +142,8 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
 
   const comprar = (botella) =>
     operar(async () => {
-      const permiso = await readContract(config, {
-        ...vinpay,
-        functionName: "allowance",
-        args: [address, contratos.gateway],
-      });
-      if (permiso < botella.precio) {
-        // se autoriza el precio justo, no un monto ilimitado
-        await enviar(
-          { ...vinpay, functionName: "approve", args: [contratos.gateway, botella.precio] },
-          "Paso 1 de 2, autorizar el pago"
-        );
-      }
-      const resultado = await enviar(
+      await autorizarPago(botella.precio, "Paso 1 de 2, autorizar el pago");
+      await cobrarCon(
         {
           address: contratos.gateway,
           abi: gatewayAbi,
@@ -162,8 +152,6 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
         },
         "Paso 2 de 2, comprar"
       );
-      const [pago] = parseEventLogs({ abi: gatewayAbi, eventName: "PagoLiquidado", logs: resultado.logs });
-      setRecibo(await leerRecibo(config, contratos, pago.args.reciboId, resultado.transactionHash));
       return `La botella ${botella.serie} de ${botella.lote.datos.cantidad} es tuya.`;
     });
 
@@ -173,7 +161,7 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
     const { checkout, error } = await crearOrden(botella.id, usaMiCuenta ? undefined : address);
     if (error) {
       setAviso({ tipo: "error", texto: error });
-      enVenta.refetch();
+      botellas.refetch();
     } else {
       window.location.href = checkout;
     }
@@ -181,7 +169,7 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
 
   function textoDelBoton(botella) {
     if (!address) return conPesos ? "Conectá tu wallet o creá una cuenta" : "Conectá tu wallet para comprar";
-    if (botella.vendedor === address) return "La vendés vos";
+    if (botella.titular === address) return "La vendés vos";
     if (!cuenta.data) return "Cargando…";
     if (!cuenta.data.conKYC) return "Falta tu KYC";
     return null;
@@ -204,7 +192,11 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
         )}
       </section>
 
-      {miCuenta ? <MiCuenta cuenta={miCuenta} contratos={contratos} /> : conPesos && !address && <SinCuenta />}
+      {miCuenta ? (
+        <MiCuenta cuenta={miCuenta} botellas={botellas.data?.filter(({ titular }) => titular === miCuenta.wallet)} />
+      ) : (
+        conPesos && !address && <SinCuenta />
+      )}
 
       <div role="status" aria-live="polite">
         {aviso && <p className={`aviso ${aviso.tipo}`}>{aviso.texto}</p>}
@@ -213,6 +205,22 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
       {recibo && <Recibo recibo={recibo} />}
       {ordenId && <Orden id={ordenId} contratos={contratos} />}
 
+      {address && botellas.data && (
+        <>
+          <MisBotellas
+            botellas={botellas.data.filter((b) => b.titular === address || b.solicitante === address)}
+            {...{ contratos, ocupado, operar, enviar, autorizarPago, cobrarCon }}
+          />
+          <MisRecibos contratos={contratos} address={address} />
+          {botellas.data.some(({ cava }) => cava === address) && (
+            <PanelCava
+              botellas={botellas.data.filter((b) => b.cava === address && b.titular === contratos.gateway)}
+              {...{ contratos, ocupado, operar, enviar }}
+            />
+          )}
+        </>
+      )}
+
       <h2>Botellas en venta</h2>
       {miCuenta && (
         <p>
@@ -220,12 +228,12 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
           <strong>{usaMiCuenta ? "tu cuenta de Vin Token" : "la wallet que tenés conectada"}</strong>.
         </p>
       )}
-      {enVenta.isPending && <p>Leyendo la blockchain…</p>}
-      {enVenta.isError && <p className="aviso error">No se pudo leer la blockchain.</p>}
-      {enVenta.data?.length === 0 && <p>No hay botellas en venta.</p>}
+      {botellas.isPending && <p>Leyendo la blockchain…</p>}
+      {botellas.isError && <p className="aviso error">No se pudo leer la blockchain.</p>}
+      {enVenta?.length === 0 && <p>No hay botellas en venta.</p>}
       <ul className="botellas">
-        {enVenta.data?.map((botella) => {
-          const { lote, serie, precio, vendedor } = botella;
+        {enVenta?.map((botella) => {
+          const { lote, serie, precio, titular, custodiaHasta } = botella;
           const impedimento = textoDelBoton(botella);
           return (
             <li key={botella.id}>
@@ -240,7 +248,8 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
                 <br />
                 Quedan {lote.botellasVivas} sin retirar en el lote
               </p>
-              <p>{vendedor === lote.bodega ? "Vende la bodega" : "Reventa de un coleccionista"}</p>
+              <p>{titular === lote.bodega ? "Vende la bodega" : "Reventa de un coleccionista"}</p>
+              <Custodia hasta={custodiaHasta} />
               <p className="precio">{enVinpay(precio)}</p>
               {conPesos && <p>{totalEnPesos(precio, contratos.cotizacion)}</p>}
               <div className="botones">
