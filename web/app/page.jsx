@@ -19,14 +19,7 @@ const nombres = { vinpay: "VINPAY", vinToken: "VinToken", recibos: "ReceiptNFT",
 // Sin API_URL (en Vercel), la tienda lee todo de Base Sepolia y no ofrece pagos en pesos
 function SoloBlockchain() {
   return (
-    <main>
-      <h1>🍷 Vin Token</h1>
-      <p>Vinos premium argentinos, una botella por token.</p>
-      <p className="aviso">
-        Demo académica en Base Sepolia, una red de prueba: ni el vino ni el dinero son reales. Las botellas se pueden ver
-        sin wallet. Para comprar hace falta una wallet con la verificación de identidad (KYC) aprobada y algo de ETH de
-        prueba para el gas.
-      </p>
+    <>
       <Proveedores
         red={{
           chainId: baseSepoliaContratos.chainId,
@@ -45,8 +38,9 @@ function SoloBlockchain() {
             </li>
           ))}
         </ul>
+        <p>Demo académica en Base Sepolia, una red de prueba: ni el vino ni el dinero son reales.</p>
       </footer>
-    </main>
+    </>
   );
 }
 
@@ -61,10 +55,7 @@ export default async function Home({ searchParams }) {
   ]);
   const estado = salud.datos ?? { api: "error" };
   return (
-    <main>
-      <h1>🍷 Vin Token</h1>
-      <p>Vinos premium argentinos, una botella por token.</p>
-
+    <>
       {contratos.ok ? (
         <Proveedores
           red={{
@@ -80,10 +71,13 @@ export default async function Home({ searchParams }) {
           />
         </Proveedores>
       ) : (
-        <p className="aviso error">
-          Los contratos todavía no están publicados. Ejecutá <code>docker compose up -d</code>, esperá unos segundos y
-          recargá la página.
-        </p>
+        <main>
+          <h1>Vin Token</h1>
+          <p className="aviso error">
+            Los contratos todavía no están publicados. Ejecutá <code>docker compose up -d</code>, esperá unos segundos y
+            recargá la página.
+          </p>
+        </main>
       )}
 
       <footer>
@@ -95,7 +89,8 @@ export default async function Home({ searchParams }) {
           <li>Blockchain local: {estado.chain ?? "desconocido"}</li>
           <li>Contratos: {estado.contratos ?? "desconocido"}</li>
         </ul>
+        <p>Demo académica: ni el vino ni el dinero son reales.</p>
       </footer>
-    </main>
+    </>
   );
 }

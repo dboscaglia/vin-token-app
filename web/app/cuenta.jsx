@@ -59,9 +59,10 @@ function Formulario({ accion, boton, pedir, claveNueva }) {
 
 export function SinCuenta() {
   return (
-    <section className="cuenta">
+    <section>
+      <h2>Comprar sin wallet</h2>
       <details>
-        <summary>¿No tenés wallet? Creá una cuenta y pagá en pesos</summary>
+        <summary>Crear una cuenta y pagar en pesos</summary>
         <p>
           La plataforma te guarda la botella en una wallet a tu nombre, y después la podés pasar a la tuya.{" "}
           <strong>Es una demo: usá datos inventados.</strong>

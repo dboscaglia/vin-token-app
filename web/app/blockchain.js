@@ -38,6 +38,7 @@ export async function leerBotellas(config, contratos) {
       const autorizada = autorizado?.toLowerCase() === contratos.gateway.toLowerCase();
       return {
         id,
+        loteId,
         serie,
         cava,
         titular,

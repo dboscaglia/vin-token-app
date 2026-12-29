@@ -22,24 +22,9 @@ contract Demo is Script {
     PaymentGateway gateway;
 
     function run() external {
-        bool local = block.chainid == 31337;
-        require(local || block.chainid == 84532, "los datos de ejemplo son solo para redes de prueba");
-        string memory json = vm.readFile(string.concat("deployments/", vm.toString(block.chainid), ".json"));
-        vinpay = VINPAY(vm.parseJsonAddress(json, ".vinpay"));
-        vino = VinToken(vm.parseJsonAddress(json, ".vinToken"));
-        gateway = PaymentGateway(vm.parseJsonAddress(json, ".gateway"));
+        _conectar();
         require(vino.totalLotes() == 0, "los datos de ejemplo ya estaban cargados");
-
-        if (local) {
-            // Cuentas de prueba de Anvil. Sus claves son públicas: nunca usarlas en una red real
-            BODEGA = 0x70997970C51812dc3A010C7d01b50e0d17dc79C8;
-            VERIFICADOR = 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC;
-            CAVA = 0x90F79bf6EB2c4f870365E785982E1f101E93b906;
-            VENDEDOR = 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65;
-            COMPRADOR = 0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc;
-        } else {
-            _prepararTestnet();
-        }
+        if (block.chainid != 31337) _fondearTestnet();
 
         vm.startBroadcast(msg.sender);
         vino.grantRole(vino.BODEGA_ROLE(), BODEGA);
@@ -54,29 +39,7 @@ contract Demo is Script {
         require(vinpay.transfer(COMPRADOR, 1_000 ether));
         vm.stopBroadcast();
 
-        vm.broadcast(BODEGA);
-        uint256 loteId = vino.registrarLote(
-            VinToken.DatosLote({
-                vino: "Gran Reserva de la Bodega Demo",
-                varietal: "Malbec",
-                cosecha: 2018,
-                cantidad: 12,
-                cava: CAVA,
-                hashCertificado: keccak256("certificado de ejemplo"),
-                uri: "ipfs://ejemplo/"
-            })
-        );
-        vm.broadcast(VERIFICADOR);
-        vino.verificarLote(loteId, keccak256("verificacion de ejemplo"));
-        vm.broadcast(CAVA);
-        vino.confirmarCustodia(loteId, keccak256("custodia de ejemplo"));
-        vm.broadcast(msg.sender);
-        vino.tokenizarLote(loteId);
-
-        vm.startBroadcast(BODEGA);
-        vinpay.approve(address(gateway), 24 ether); // 2 VINPAY por botella
-        gateway.pagarTokenizacion(loteId);
-        vm.stopBroadcast();
+        _cargarLote("Gran Reserva de la Bodega Demo", "Malbec", 2018, 12);
 
         // La misma cosecha, a distinto precio: la primera y la última valen más
         _publicar(BODEGA, 1, 300 ether);
@@ -92,8 +55,47 @@ contract Demo is Script {
         _publicar(VENDEDOR, 5, 180 ether);
     }
 
-    /// @dev Las cuentas salen de FRASE_DEMO, una frase propia que solo se usa en la red de prueba
-    function _prepararTestnet() private {
+    /// @notice Suma tres vinos a los datos de ejemplo. Se ejecuta una vez, después de run()
+    function masVinos() external {
+        _conectar();
+        require(vino.totalLotes() == 1, "hace falta el primer lote, y que estos no esten cargados");
+        vm.startBroadcast(msg.sender);
+        require(vinpay.transfer(BODEGA, 300 ether)); // para la tokenización y la custodia
+        if (block.chainid != 31337) payable(BODEGA).transfer(GAS_POR_CUENTA);
+        vm.stopBroadcast();
+
+        uint256 primera = _cargarLote("Cabernet de la Cordillera", "Cabernet Sauvignon", 2019, 6);
+        _pagarCustodiaYPublicar(primera, 420 ether);
+        _pagarCustodiaYPublicar(primera + 3, 360 ether);
+
+        primera = _cargarLote(unicode"Torrontés de Cafayate", unicode"Torrontés", 2023, 6);
+        _pagarCustodiaYPublicar(primera + 1, 90 ether);
+        _pagarCustodiaYPublicar(primera + 2, 90 ether);
+        _pagarCustodiaYPublicar(primera + 5, 110 ether);
+
+        primera = _cargarLote("Syrah de la Pampa", "Syrah", 2021, 6);
+        _pagarCustodiaYPublicar(primera, 240 ether);
+        _pagarCustodiaYPublicar(primera + 4, 210 ether);
+    }
+
+    function _conectar() private {
+        bool local = block.chainid == 31337;
+        require(local || block.chainid == 84532, "los datos de ejemplo son solo para redes de prueba");
+        string memory json = vm.readFile(string.concat("deployments/", vm.toString(block.chainid), ".json"));
+        vinpay = VINPAY(vm.parseJsonAddress(json, ".vinpay"));
+        vino = VinToken(vm.parseJsonAddress(json, ".vinToken"));
+        gateway = PaymentGateway(vm.parseJsonAddress(json, ".gateway"));
+
+        if (local) {
+            // Cuentas de prueba de Anvil. Sus claves son públicas: nunca usarlas en una red real
+            BODEGA = 0x70997970C51812dc3A010C7d01b50e0d17dc79C8;
+            VERIFICADOR = 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC;
+            CAVA = 0x90F79bf6EB2c4f870365E785982E1f101E93b906;
+            VENDEDOR = 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65;
+            COMPRADOR = 0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc;
+            return;
+        }
+        // En Base Sepolia salen de FRASE_DEMO, una frase propia que solo se usa en la red de prueba
         string memory frase = vm.envString("FRASE_DEMO");
         // la de Anvil es pública: cualquiera podría usar esas cuentas
         require(
@@ -105,6 +107,50 @@ contract Demo is Script {
         CAVA = _cuenta(frase, 3);
         VENDEDOR = _cuenta(frase, 4);
         COMPRADOR = vm.envAddress("WALLET_DEMO"); // la wallet propia de quien muestra la demo
+    }
+
+    /// @dev Recorre el alta completa: bodega, verificador, cava, administrador y pago de la tokenización
+    function _cargarLote(string memory nombre, string memory varietal, uint16 cosecha, uint16 cantidad)
+        private
+        returns (uint256 primera)
+    {
+        primera = vino.totalEmitidas() + 1;
+        vm.broadcast(BODEGA);
+        uint256 loteId = vino.registrarLote(
+            VinToken.DatosLote({
+                vino: nombre,
+                varietal: varietal,
+                cosecha: cosecha,
+                cantidad: cantidad,
+                cava: CAVA,
+                hashCertificado: keccak256(bytes(string.concat("certificado de ejemplo de ", nombre))),
+                uri: "ipfs://ejemplo/"
+            })
+        );
+        vm.broadcast(VERIFICADOR);
+        vino.verificarLote(loteId, keccak256("verificacion de ejemplo"));
+        vm.broadcast(CAVA);
+        vino.confirmarCustodia(loteId, keccak256("custodia de ejemplo"));
+        vm.broadcast(msg.sender);
+        vino.tokenizarLote(loteId);
+
+        uint256 cargo = 2 ether * uint256(cantidad); // 2 VINPAY por botella
+        vm.startBroadcast(BODEGA);
+        vinpay.approve(address(gateway), cargo);
+        gateway.pagarTokenizacion(loteId);
+        vm.stopBroadcast();
+    }
+
+    function _pagarCustodiaYPublicar(uint256 tokenId, uint256 precio) private {
+        vm.startBroadcast(BODEGA);
+        vinpay.approve(address(gateway), 30 ether); // tres meses, a 10 VINPAY por mes
+        gateway.pagarCustodia(tokenId, 3);
+        vm.stopBroadcast();
+        _publicar(BODEGA, tokenId, precio);
+    }
+
+    function _fondearTestnet() private {
+        string memory frase = vm.envString("FRASE_DEMO");
         address relayer = _cuenta(frase, 7);
         address custodio = _cuenta(frase, 8);
 

@@ -1,116 +1,115 @@
 :root {
-  --vino: #6d1531;
-  --linea: #e4dcd3;
+  --cava: #101b16;
+  --vidrio: #17271f;
+  --lacre: #7d1728;
+  --laton: #d3ab6a;
+  --papel: #ffffff;
+  --niebla: #eff2ef;
+  --tenue: #536259;
+  --linea: #cdd6d0;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  color: #2b2024;
-  background: #fbf8f4;
+  overflow-x: clip; /* 100vw incluye la barra de desplazamiento */
+  font: 1.0625rem/1.55 var(--texto), sans-serif;
+  font-variant-numeric: lining-nums;
+  color: var(--vidrio);
+  background: var(--niebla);
 }
-main {
-  max-width: 62rem;
+main,
+footer {
+  max-width: 70rem;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 0 1.25rem;
+}
+main > * {
+  margin-block: 4.5rem;
 }
 h1,
 h2,
 h3 {
-  line-height: 1.2;
+  margin: 0 0 1rem;
+  font-family: var(--titulos), serif;
+  font-weight: 400;
+  line-height: 1.1;
+  text-wrap: balance;
 }
+h1 {
+  font-size: clamp(2.6rem, 4.5vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+h2 {
+  font-size: clamp(2.1rem, 4vw, 3rem);
+}
+h3 {
+  font-size: 1.6rem;
+}
+h4 {
+  margin: 1.5rem 0 0.75rem;
+  font-weight: 600;
+}
+p {
+  max-width: 65ch;
+}
+a {
+  color: var(--lacre);
+}
+:focus-visible {
+  outline: 3px solid var(--lacre);
+  outline-offset: 3px;
+}
+summary {
+  cursor: pointer;
+  padding: 0.35rem 0;
+}
+
+/* Botones y formularios */
 button {
   font: inherit;
-  padding: 0.6rem 1rem;
-  border: 1px solid var(--vino);
-  border-radius: 0.5rem;
+  font-weight: 600;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--lacre);
+  border-radius: 0.3rem;
   color: #fff;
-  background: var(--vino);
+  background: var(--lacre);
   cursor: pointer;
 }
+button:hover:enabled {
+  filter: brightness(1.15);
+}
 button:disabled {
-  opacity: 0.55;
+  border-color: var(--linea);
+  color: var(--tenue);
+  background: var(--niebla);
   cursor: not-allowed;
 }
 button.secundario {
-  color: var(--vino);
+  color: var(--lacre);
   background: transparent;
 }
-.cuenta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-  margin: 1.5rem 0;
+button.enlace {
+  justify-self: start;
+  margin-top: 0.5rem;
+  padding: 0.35rem 0;
+  border: 0;
+  color: var(--lacre);
+  background: none;
+  text-align: left;
+  text-decoration: underline;
 }
-.aviso {
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  background: #f1ece5;
-}
-.aviso.error {
-  color: #8a1212;
-  background: #fbe6e4;
-}
-.aviso.ok {
-  color: #17522e;
-  background: #e2f2e7;
-}
-.botellas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 1rem;
-  padding: 0;
-  list-style: none;
-}
-.botellas li,
-.recibo {
-  padding: 1rem;
-  border: 1px solid var(--linea);
-  border-radius: 0.75rem;
-  background: #fff;
-}
-.botellas li {
-  display: flex;
-  flex-direction: column;
-}
-.botellas h3,
-.botellas p {
-  margin: 0 0 0.5rem;
-}
-.botellas .precio {
-  margin-top: auto;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-.recibo {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-}
-.recibo > div {
-  flex: 1 1 18rem;
-  min-width: 0;
-}
-.recibo h2 {
-  margin-top: 0;
-}
-.recibo dl div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.5rem;
-}
-.recibo dt {
-  font-weight: 600;
-}
-.recibo dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-footer {
-  margin-top: 3rem;
-  border-top: 1px solid var(--linea);
-  font-size: 0.9rem;
+button.cerrar {
+  padding: 0.25rem 0.6rem;
+  border: 0;
+  color: inherit;
+  background: none;
 }
 .botones {
   display: grid;
@@ -128,10 +127,438 @@ footer {
 }
 .formulario input {
   font: inherit;
+  width: 100%;
   padding: 0.5rem;
-  border: 1px solid #85786f;
-  border-radius: 0.5rem;
+  border: 1px solid var(--tenue);
+  border-radius: 0.3rem;
+  background: var(--papel);
+}
+
+/* Barra de arriba */
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.75rem;
+  padding: 0.75rem max(1.25rem, (100% - 67.5rem) / 2);
+  background: var(--cava);
+}
+.barra a {
+  color: #fff;
+  text-decoration: none;
+}
+.barra nav a:hover {
+  text-decoration: underline;
+}
+.marca {
+  font: 400 1.75rem/1 var(--titulos), serif;
+}
+.barra nav {
+  display: flex;
+  gap: 1.5rem;
+  margin-left: auto;
+}
+
+/* Portada: a todo el ancho de la ventana */
+.portada {
+  position: relative;
+  display: grid;
+  align-items: center;
+  width: 100vw;
+  min-height: min(82vh, 50vw); /* 50vw: más alta, la foto pondría las botellas bajo el texto */
+  margin: 0 calc(50% - 50vw);
+  color: #fff;
+  background: var(--cava);
+}
+.portada img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 100% 40%;
+}
+.portada > div {
+  position: relative;
+  width: min(100%, max(70rem, 58vw));
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+.portada > div > * {
+  max-width: 25rem;
+}
+.portada p {
+  font-size: 1.2rem;
+}
+.portada .demo {
+  margin-top: 2rem;
+  font-size: 1rem;
+  color: #c9d4cd;
+}
+.boton {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.8rem 1.6rem;
+  border-radius: 0.2rem;
+  font-weight: 600;
+  color: var(--cava);
+  background: var(--laton);
+  text-decoration: none;
+}
+.boton:hover {
+  filter: brightness(1.1);
+}
+.portada :focus-visible,
+.barra :focus-visible {
+  outline-color: var(--laton);
+}
+.cargando {
+  min-height: 16rem;
+}
+
+@media (max-width: 68rem) {
+  .portada {
+    align-items: start;
+    min-height: calc(23rem + max(23rem, 50vw));
+    background: linear-gradient(var(--cava), #1c3026);
+  }
+  .portada img {
+    bottom: 0;
+    height: max(23rem, 50vw);
+    object-position: 74% 100%;
+    mask-image: linear-gradient(transparent, #000 25%);
+  }
+  .portada > div {
+    padding-top: 2rem;
+  }
+  .portada > div > * {
+    max-width: 32rem;
+  }
+}
+
+/* Vinos */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.filtros label {
+  display: grid;
+  gap: 0.2rem;
+  color: var(--tenue);
+}
+select {
+  font: inherit;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--tenue);
+  border-radius: 0.2rem;
+  color: var(--vidrio);
+  background: var(--papel);
+}
+.vino {
+  display: grid;
+  grid-template-columns: minmax(14rem, 23rem) 1fr;
+  gap: clamp(1.5rem, 5vw, 4rem);
+  align-items: center;
+  padding: 2.5rem 0;
+}
+.vino + .vino {
+  border-top: 1px solid var(--linea);
+}
+.vino h3 {
+  margin-bottom: 0.4rem;
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+}
+.origen {
+  margin-top: 0;
+  color: var(--tenue);
+}
+.pedestal {
+  padding: 2rem 2rem 1.5rem;
+  background: radial-gradient(ellipse at 50% 42%, #ffffff, #dbe2dc 78%);
+}
+.botella {
+  display: block;
+  width: auto;
+  height: 27rem;
+  max-width: 100%;
+  margin: 0 auto;
+  filter: drop-shadow(0 0.7rem 0.6rem rgb(16 27 22 / 0.3));
+}
+.botella text {
+  font: 400 40px var(--titulos), serif;
+  fill: #33291f;
+}
+.botella .cabernet-cordillera {
+  fill: #d9a679;
+}
+.precio {
+  margin: 0.75rem 0 0.75rem;
+  font: 400 1.9rem/1.1 var(--titulos), serif;
+}
+.precio small {
+  margin-left: 0.75rem;
+  font: 1.05rem var(--texto), sans-serif;
+  color: var(--tenue);
+}
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.numeros button {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  padding: 0.5rem 0.25rem;
+  border-color: var(--linea);
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: var(--tenue);
+  background: transparent;
+}
+.numeros button:hover:enabled {
+  border-color: var(--vidrio);
+  filter: none;
+}
+.numeros .en-venta {
+  border-color: var(--lacre);
+  font-weight: 600;
+  color: var(--lacre);
+  background: var(--papel);
+}
+.numeros .retirada {
+  border-style: dashed;
+}
+.numero {
+  font: 400 1.5rem/1.2 var(--titulos), serif;
+}
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.debe {
+  color: var(--lacre);
+}
+
+/* Mi cava */
+.botellas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.botellas li,
+.recibo {
+  padding: 1.25rem;
+  background: var(--papel);
+}
+.botellas li {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+.botellas .botella {
+  height: 16rem;
+}
+.botellas h3,
+.botellas p {
+  margin: 0 0 0.5rem;
+}
+.mi-cava > section {
+  margin-bottom: 2.5rem;
+}
+.cuenta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
 }
 .direccion {
   overflow-wrap: anywhere;
+}
+
+/* Ficha */
+.ficha {
+  width: min(58rem, 100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 0;
+  color: var(--vidrio);
+  background: var(--papel);
+}
+.ficha[open] {
+  display: grid;
+  grid-template-columns: 19rem 1fr;
+}
+.ficha::backdrop {
+  background: rgb(16 27 22 / 0.8);
+}
+.ficha .pedestal {
+  display: grid;
+  align-items: center;
+}
+.ficha .botella {
+  height: 32rem;
+}
+.ficha-datos {
+  min-width: 0;
+  padding: 2rem;
+}
+.ficha .cerrar {
+  float: right;
+}
+dl {
+  margin: 1rem 0;
+}
+dl div {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: 0 1rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--linea);
+}
+dt {
+  color: var(--tenue);
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Recibo */
+.recibo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+.recibo > div {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+/* Avisos */
+.aviso {
+  padding: 0.75rem 1rem;
+  background: var(--papel);
+}
+.aviso.error {
+  color: #8a1212;
+  background: #fbe6e4;
+}
+.aviso.ok {
+  color: #17522e;
+  background: #d3ecdb;
+}
+.avisos {
+  position: fixed;
+  inset: auto 1rem 1rem;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.avisos .aviso {
+  margin: 0;
+  overflow-wrap: anywhere;
+  box-shadow: 0 0.25rem 1.5rem rgb(16 27 22 / 0.35);
+  pointer-events: auto;
+}
+
+/* Cómo funciona y preguntas */
+.pasos {
+  padding: 2.5rem clamp(1.25rem, 4vw, 3rem);
+  color: #fff;
+  background: var(--cava);
+}
+.pasos ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1.5rem 2rem;
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+}
+.pasos li::marker {
+  font: 400 1.6rem var(--titulos), serif;
+}
+.pasos h3 {
+  display: inline;
+}
+.pasos p {
+  margin: 0.5rem 0 0;
+}
+.preguntas details {
+  border-top: 1px solid var(--linea);
+}
+.preguntas summary {
+  padding: 0.8rem 0;
+  font-weight: 600;
+}
+footer {
+  padding-block: 2rem;
+  border-top: 1px solid var(--linea);
+  font-size: 0.95rem;
+}
+footer h2 {
+  font-size: 1.3rem;
+}
+footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 44rem) {
+  .barra nav {
+    order: 1;
+    width: 100%;
+    margin: 0;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+  }
+  .marca {
+    margin-right: auto;
+  }
+  html {
+    scroll-padding-top: 7.5rem;
+  }
+  .vino {
+    grid-template-columns: 1fr;
+  }
+  .vino .botella {
+    height: 21rem;
+  }
+  .ficha[open] {
+    display: block;
+  }
+  .ficha .botella {
+    height: 15rem;
+  }
+  .ficha-datos {
+    padding: 1.25rem;
+  }
+  dl div {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

@@ -4,6 +4,7 @@ import { useConfig } from "wagmi";
 import { readContract } from "wagmi/actions";
 import { gatewayAbi, vinTokenAbi } from "./abis";
 import { enFecha, enVinpay } from "./formato";
+import { Botella } from "./vinos";
 
 const MES = 30 * 24 * 60 * 60;
 // el orden de ReceiptNFT.Concepto
@@ -16,8 +17,8 @@ export function mesesAdeudados(custodiaHasta) {
 
 export function Custodia({ hasta }) {
   return (
-    <p>
-      {mesesAdeudados(hasta) > 0 ? "⚠️ Debe la custodia desde el " : "Custodia paga hasta el "}
+    <p className={mesesAdeudados(hasta) > 0 ? "debe" : undefined}>
+      {mesesAdeudados(hasta) > 0 ? "Debe la custodia desde el " : "Custodia paga hasta el "}
       {enFecha(hasta)}
     </p>
   );
@@ -122,96 +123,99 @@ export function MisBotellas({ botellas, contratos, ocupado, operar, enviar, auto
           const adeudados = mesesAdeudados(custodiaHasta);
           return (
             <li key={id}>
-              <h3>{lote.datos.vino}</h3>
-              <p>
-                <strong>
-                  Botella {serie} de {lote.datos.cantidad}
-                </strong>
-              </p>
-              <Custodia hasta={custodiaHasta} />
-              {titular === contratos.gateway ? (
-                <div className="botones">
-                  <p>{canjeAprobado ? "La cava aprobó el canje." : "Canje pedido: falta que la cava lo apruebe."}</p>
-                  {canjeAprobado ? (
-                    <button onClick={() => completarCanje(botella)} disabled={ocupado}>
-                      Confirmar que la retiré
-                    </button>
-                  ) : (
-                    <button className="secundario" onClick={() => cancelarCanje(botella)} disabled={ocupado}>
-                      Cancelar el canje
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <>
-                  {precio > 0n ? (
-                    <div className="botones">
-                      <p>En venta a {enVinpay(precio)}</p>
-                      <button className="secundario" onClick={() => sacarDeVenta(botella)} disabled={ocupado}>
-                        Sacar de la venta
+              <Botella lote={lote} serie={serie} />
+              <div>
+                <h3>{lote.datos.vino}</h3>
+                <p>
+                  <strong>
+                    Botella {serie} de {lote.datos.cantidad}
+                  </strong>
+                </p>
+                <Custodia hasta={custodiaHasta} />
+                {titular === contratos.gateway ? (
+                  <div className="botones">
+                    <p>{canjeAprobado ? "La cava aprobó el canje." : "Canje pedido: falta que la cava lo apruebe."}</p>
+                    {canjeAprobado ? (
+                      <button onClick={() => completarCanje(botella)} disabled={ocupado}>
+                        Confirmar que la retiré
                       </button>
-                    </div>
-                  ) : (
+                    ) : (
+                      <button className="secundario" onClick={() => cancelarCanje(botella)} disabled={ocupado}>
+                        Cancelar el canje
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {precio > 0n ? (
+                      <div className="botones">
+                        <p>En venta a {enVinpay(precio)}</p>
+                        <button className="secundario" onClick={() => sacarDeVenta(botella)} disabled={ocupado}>
+                          Sacar de la venta
+                        </button>
+                      </div>
+                    ) : (
+                      <Accion
+                        titulo="Vender"
+                        boton="Poner en venta"
+                        ocupado={ocupado}
+                        onEnviar={({ precio }) => vender(botella, BigInt(precio.valueAsNumber) * 10n ** 18n)}
+                      >
+                        <label>
+                          Precio en VINPAY
+                          <input name="precio" type="number" min="1" max="1000000" step="1" required />
+                        </label>
+                      </Accion>
+                    )}
                     <Accion
-                      titulo="Vender"
-                      boton="Poner en venta"
+                      titulo="Regalar"
+                      boton="Regalar"
                       ocupado={ocupado}
-                      onEnviar={({ precio }) => vender(botella, BigInt(precio.valueAsNumber) * 10n ** 18n)}
+                      onEnviar={({ hacia }) => regalar(botella, hacia.value.trim())}
                     >
                       <label>
-                        Precio en VINPAY
-                        <input name="precio" type="number" min="1" max="1000000" step="1" required />
+                        Wallet de quien la recibe
+                        <input name="hacia" placeholder="0x…" autoComplete="off" spellCheck="false" required />
                       </label>
+                      <p>
+                        Tiene que tener el KYC aprobado. {cargos.data && `El cargo es de ${enVinpay(cargos.data.regalo)}. `}
+                        No se puede deshacer.
+                      </p>
                     </Accion>
-                  )}
-                  <Accion
-                    titulo="Regalar"
-                    boton="Regalar"
-                    ocupado={ocupado}
-                    onEnviar={({ hacia }) => regalar(botella, hacia.value.trim())}
-                  >
-                    <label>
-                      Wallet de quien la recibe
-                      <input name="hacia" placeholder="0x…" autoComplete="off" spellCheck="false" required />
-                    </label>
-                    <p>
-                      Tiene que tener el KYC aprobado. {cargos.data && `El cargo es de ${enVinpay(cargos.data.regalo)}. `}
-                      No se puede deshacer.
-                    </p>
-                  </Accion>
-                  <Accion
-                    titulo="Pagar la custodia"
-                    boton="Pagar"
-                    ocupado={ocupado}
-                    onEnviar={({ meses }) => pagarCustodia(botella, meses.valueAsNumber)}
-                  >
-                    <label>
-                      Meses
-                      <input
-                        name="meses"
-                        type="number"
-                        min="1"
-                        max="24"
-                        step="1"
-                        defaultValue={Math.max(1, adeudados)}
-                        required
-                      />
-                    </label>
-                    <p>Primero se cubre lo que se debe. La cava recibe el 90 % y la plataforma el 10 %.</p>
-                  </Accion>
-                  <Accion
-                    titulo="Pedir la botella física"
-                    boton={adeudados > 0 ? "Primero pagá la custodia" : "Pedir el canje"}
-                    ocupado={ocupado || adeudados > 0}
-                    onEnviar={() => pedirCanje(botella)}
-                  >
-                    <p>
-                      La botella y el cargo{cargos.data && ` de ${enVinpay(cargos.data.canje)}`} quedan en depósito hasta
-                      que la cava responda. Al retirarla, su token se quema.
-                    </p>
-                  </Accion>
-                </>
-              )}
+                    <Accion
+                      titulo="Pagar la custodia"
+                      boton="Pagar"
+                      ocupado={ocupado}
+                      onEnviar={({ meses }) => pagarCustodia(botella, meses.valueAsNumber)}
+                    >
+                      <label>
+                        Meses
+                        <input
+                          name="meses"
+                          type="number"
+                          min="1"
+                          max="24"
+                          step="1"
+                          defaultValue={Math.max(1, adeudados)}
+                          required
+                        />
+                      </label>
+                      <p>Primero se cubre lo que se debe. La cava recibe el 90 % y la plataforma el 10 %.</p>
+                    </Accion>
+                    <Accion
+                      titulo="Pedir la botella física"
+                      boton={adeudados > 0 ? "Primero pagá la custodia" : "Pedir el canje"}
+                      ocupado={ocupado || adeudados > 0}
+                      onEnviar={() => pedirCanje(botella)}
+                    >
+                      <p>
+                        La botella y el cargo{cargos.data && ` de ${enVinpay(cargos.data.canje)}`} quedan en depósito hasta
+                        que la cava responda. Al retirarla, su token se quema.
+                      </p>
+                    </Accion>
+                  </>
+                )}
+              </div>
             </li>
           );
         })}

@@ -11,7 +11,7 @@ fi
 
 direccion() { sed -n "s/.*\"$1\": *\"\(0x[0-9a-fA-F]*\)\".*/\1/p" "$COMPARTIDO"; }
 # --unlocked: Anvil firma por sus cuentas de prueba, así que no hace falta ninguna clave
-publicar() { forge script "$1" --rpc-url "$RPC_URL" --broadcast --unlocked --sender "$ADMIN"; }
+publicar() { forge script "$@" --rpc-url "$RPC_URL" --broadcast --unlocked --sender "$ADMIN"; }
 enviar() { cast send --rpc-url "$RPC_URL" --unlocked --from "$ADMIN" "$@" >/dev/null; }
 
 if [ -f "$COMPARTIDO" ] && [ "$(cast code "$(direccion gateway)" --rpc-url "$RPC_URL")" != "0x" ]; then
@@ -24,6 +24,12 @@ else
   # Recién ahora se comparten las direcciones: si algo falla antes, el próximo intento empieza de nuevo
   cp deployments/31337.json "$COMPARTIDO"
   echo "Contratos publicados y datos de ejemplo cargados."
+fi
+
+if [ "$(cast call "$(direccion vinToken)" "totalLotes()(uint64)" --rpc-url "$RPC_URL")" = 1 ]; then
+  cp "$COMPARTIDO" deployments/31337.json
+  publicar script/Demo.s.sol --sig "masVinos()"
+  echo "Tres vinos más de ejemplo cargados."
 fi
 
 GATEWAY=$(direccion gateway)

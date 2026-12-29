@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { useEffect, useState } from "react";
+import { ConnectButton, useConnectModal } from "@rainbow-me/rainbowkit";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BaseError, parseEventLogs, UserRejectedRequestError } from "viem";
 import { useAccount, useConfig } from "wagmi";
@@ -14,9 +14,11 @@ import {
 } from "wagmi/actions";
 import { gatewayAbi, vinpayAbi, vinTokenAbi } from "./abis";
 import { crearOrden } from "./acciones";
+import Ayuda from "./ayuda";
 import { leerBotellas, rechazo } from "./blockchain";
-import { Custodia, MisBotellas, PanelCava } from "./botellas";
+import { MisBotellas, PanelCava } from "./botellas";
 import { MiCuenta, SinCuenta } from "./cuenta";
+import { Ficha, Vinos } from "./estante";
 import { enFecha, enPesos, enVinpay } from "./formato";
 import Orden from "./orden";
 import Recibo, { leerRecibo, MisRecibos } from "./recibo";
@@ -61,6 +63,8 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
   const { address, chainId: redDeLaWallet } = useAccount();
   const [aviso, setAviso] = useState(null); // { tipo: "espera" | "error" | "ok", texto }
   const [recibo, setRecibo] = useState(null);
+  const [ficha, setFicha] = useState(null); // id de la botella abierta
+  const { openConnectModal } = useConnectModal();
   const ocupado = aviso?.tipo === "espera";
   const conPesos = Boolean(contratos.cotizacion); // la cotización viene de la API, que es la que cobra en pesos
 
@@ -70,7 +74,6 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
     queryFn: () => leerBotellas(config, contratos),
     refetchInterval: 10_000,
   });
-  const enVenta = botellas.data?.filter(({ precio }) => precio > 0n);
   const cuenta = useQuery({
     queryKey: ["cuenta", contratos.gateway, address],
     enabled: Boolean(address),
@@ -105,7 +108,12 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
     return resultado;
   }
 
+  useEffect(() => {
+    if (recibo) document.getElementById("recibo").scrollIntoView();
+  }, [recibo]);
+
   async function operar(accion) {
+    setFicha(null); // la ficha taparía los avisos
     setRecibo(null);
     setAviso({ tipo: "espera", texto: "Preparando la operación…" });
     try {
@@ -156,6 +164,7 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
     });
 
   async function pagarEnPesos(botella) {
+    setFicha(null);
     setRecibo(null);
     setAviso({ tipo: "espera", texto: "Creando la orden…" });
     const { checkout, error } = await crearOrden(botella.id, usaMiCuenta ? undefined : address);
@@ -167,108 +176,175 @@ export default function Tienda({ contratos, ordenId, miCuenta }) {
     }
   }
 
-  function textoDelBoton(botella) {
-    if (!address) return conPesos ? "Conectá tu wallet o creá una cuenta" : "Conectá tu wallet para comprar";
-    if (botella.titular === address) return "La vendés vos";
-    if (!cuenta.data) return "Cargando…";
-    if (!cuenta.data.conKYC) return "Falta tu KYC";
-    return null;
+  function comprarCon(botella) {
+    const puede = cuenta.data?.conKYC && botella.titular !== address;
+    const alcanza = cuenta.data?.saldo >= botella.precio;
+    return (
+      <div className="botones">
+        {puede && (
+          <button onClick={() => comprar(botella)} disabled={ocupado || !alcanza}>
+            {alcanza ? "Comprar con VINPAY" : "No te alcanzan los VINPAY"}
+          </button>
+        )}
+        {conPesos && (puede || (usaMiCuenta && botella.titular !== address)) && (
+          <button className="secundario" onClick={() => pagarEnPesos(botella)} disabled={ocupado}>
+            Pagar en pesos
+          </button>
+        )}
+        {address && !puede && !usaMiCuenta && (
+          <button disabled>
+            {botella.titular === address ? "La vendés vos" : cuenta.data ? "Falta tu KYC" : "Cargando…"}
+          </button>
+        )}
+        {!address && !miCuenta && (
+          <>
+            <button
+              onClick={() => {
+                setFicha(null);
+                openConnectModal?.();
+              }}
+            >
+              Conectar wallet para comprar
+            </button>
+            {conPesos && (
+              <a href="#cuenta" onClick={() => setFicha(null)}>
+                Pagar en pesos sin wallet
+              </a>
+            )}
+          </>
+        )}
+      </div>
+    );
   }
+
+  const elegida = botellas.data?.find(({ id }) => id === ficha);
 
   return (
     <>
-      <section className="cuenta">
-        <ConnectButton showBalance={false} />
-        {address && cuenta.data && (
-          <>
-            <span>
-              Saldo: <strong>{enVinpay(cuenta.data.saldo)}</strong>
-            </span>
-            <button className="secundario" onClick={reclamar} disabled={ocupado}>
-              Pedir 100 VINPAY de prueba
-            </button>
-            {!cuenta.data.conKYC && <span>Esta wallet no tiene el KYC aprobado: podés mirar, pero no comprar.</span>}
-          </>
+      <header className="barra">
+        <a href="/" className="marca">
+          Vin Token
+        </a>
+        <nav aria-label="Principal">
+          {(address || miCuenta) && <a href="#mi-cava">Mi cava</a>}
+          <a href="#botellas">Vinos</a>
+          <a href="#como-funciona">Cómo funciona</a>
+          <a href="#preguntas">Preguntas</a>
+        </nav>
+        <ConnectButton showBalance={false} chainStatus="none" accountStatus="address" />
+      </header>
+
+      <main>
+        {ordenId && <Orden id={ordenId} contratos={contratos} />}
+
+        <section className="portada">
+          <img src="/portada.webp" alt="Cuatro botellas de vino sobre un estante de madera, en una cava" />
+          <div>
+            <h1>Tu vino en la cava, tu nombre en la blockchain</h1>
+            <p>
+              Elegís una botella numerada y la cava la cuida. Es tuya para guardarla, venderla, regalarla o abrirla
+              cuando quieras.
+            </p>
+            <a href="#botellas" className="boton">
+              Ver los vinos
+            </a>
+            <p className="demo">Demo académica: ni el vino ni el dinero son reales.</p>
+          </div>
+        </section>
+
+        {recibo && (
+          <div id="recibo">
+            <Recibo recibo={recibo} />
+          </div>
         )}
-      </section>
 
-      {miCuenta ? (
-        <MiCuenta cuenta={miCuenta} botellas={botellas.data?.filter(({ titular }) => titular === miCuenta.wallet)} />
-      ) : (
-        conPesos && !address && <SinCuenta />
-      )}
+        {(address || miCuenta) && (
+          <div id="mi-cava" className="mi-cava">
+            {address && cuenta.data && (
+              <section className="cuenta">
+                <span>
+                  Saldo: <strong>{enVinpay(cuenta.data.saldo)}</strong>
+                </span>
+                <button className="secundario" onClick={reclamar} disabled={ocupado}>
+                  Pedir 100 VINPAY de prueba
+                </button>
+                {!cuenta.data.conKYC && (
+                  <span>Esta wallet no tiene el KYC aprobado: podés mirar, pero no comprar.</span>
+                )}
+              </section>
+            )}
+            {miCuenta && (
+              <MiCuenta
+                cuenta={miCuenta}
+                botellas={botellas.data?.filter(({ titular }) => titular === miCuenta.wallet)}
+              />
+            )}
+            {address && botellas.data && (
+              <>
+                <MisBotellas
+                  botellas={botellas.data.filter((b) => b.titular === address || b.solicitante === address)}
+                  {...{ contratos, ocupado, operar, enviar, autorizarPago, cobrarCon }}
+                />
+                <MisRecibos contratos={contratos} address={address} />
+                {botellas.data.some(({ cava }) => cava === address) && (
+                  <PanelCava
+                    botellas={botellas.data.filter((b) => b.cava === address && b.titular === contratos.gateway)}
+                    {...{ contratos, ocupado, operar, enviar }}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        )}
 
-      <div role="status" aria-live="polite">
-        {aviso && <p className={`aviso ${aviso.tipo}`}>{aviso.texto}</p>}
+        <section id="botellas">
+          <h2>La cava</h2>
+          {miCuenta && (
+            <p>
+              Lo que pagues en pesos va a{" "}
+              <strong>{usaMiCuenta ? "tu cuenta de Vin Token" : "la wallet que tenés conectada"}</strong>.
+            </p>
+          )}
+          {botellas.isPending && <p className="cargando">Leyendo la blockchain…</p>}
+          {botellas.isError && (
+            <p className="aviso error">No se pudo leer la blockchain. Probamos de nuevo en unos segundos.</p>
+          )}
+          {botellas.data && <Vinos botellas={botellas.data} gateway={contratos.gateway} onElegir={setFicha} />}
+        </section>
+
+        {conPesos && !address && !miCuenta && (
+          <div id="cuenta">
+            <SinCuenta />
+          </div>
+        )}
+
+        <Ayuda conPesos={conPesos} />
+      </main>
+
+      <div role="status" aria-live="polite" className="avisos">
+        {aviso && (
+          <p className={`aviso ${aviso.tipo}`}>
+            {aviso.texto}
+            {!ocupado && (
+              <button className="cerrar" onClick={() => setAviso(null)} aria-label="Cerrar el aviso">
+                ✕
+              </button>
+            )}
+          </p>
+        )}
       </div>
 
-      {recibo && <Recibo recibo={recibo} />}
-      {ordenId && <Orden id={ordenId} contratos={contratos} />}
-
-      {address && botellas.data && (
-        <>
-          <MisBotellas
-            botellas={botellas.data.filter((b) => b.titular === address || b.solicitante === address)}
-            {...{ contratos, ocupado, operar, enviar, autorizarPago, cobrarCon }}
-          />
-          <MisRecibos contratos={contratos} address={address} />
-          {botellas.data.some(({ cava }) => cava === address) && (
-            <PanelCava
-              botellas={botellas.data.filter((b) => b.cava === address && b.titular === contratos.gateway)}
-              {...{ contratos, ocupado, operar, enviar }}
-            />
-          )}
-        </>
+      {elegida && (
+        <Ficha
+          key={elegida.id}
+          botella={elegida}
+          contratos={contratos}
+          enPesos={conPesos && totalEnPesos(elegida.precio, contratos.cotizacion)}
+          onCerrar={() => setFicha(null)}
+        >
+          {comprarCon(elegida)}
+        </Ficha>
       )}
-
-      <h2>Botellas en venta</h2>
-      {miCuenta && (
-        <p>
-          Lo que pagues en pesos va a{" "}
-          <strong>{usaMiCuenta ? "tu cuenta de Vin Token" : "la wallet que tenés conectada"}</strong>.
-        </p>
-      )}
-      {botellas.isPending && <p>Leyendo la blockchain…</p>}
-      {botellas.isError && <p className="aviso error">No se pudo leer la blockchain.</p>}
-      {enVenta?.length === 0 && <p>No hay botellas en venta.</p>}
-      <ul className="botellas">
-        {enVenta?.map((botella) => {
-          const { lote, serie, precio, titular, custodiaHasta } = botella;
-          const impedimento = textoDelBoton(botella);
-          return (
-            <li key={botella.id}>
-              <h3>{lote.datos.vino}</h3>
-              <p>
-                {lote.datos.varietal} · Cosecha {lote.datos.cosecha}
-              </p>
-              <p>
-                <strong>
-                  Botella {serie} de {lote.datos.cantidad}
-                </strong>
-                <br />
-                Quedan {lote.botellasVivas} sin retirar en el lote
-              </p>
-              <p>{titular === lote.bodega ? "Vende la bodega" : "Reventa de un coleccionista"}</p>
-              <Custodia hasta={custodiaHasta} />
-              <p className="precio">{enVinpay(precio)}</p>
-              {conPesos && <p>{totalEnPesos(precio, contratos.cotizacion)}</p>}
-              <div className="botones">
-                {!impedimento && (
-                  <button onClick={() => comprar(botella)} disabled={ocupado || cuenta.data.saldo < precio}>
-                    {cuenta.data.saldo < precio ? "No te alcanzan los VINPAY" : "Comprar con VINPAY"}
-                  </button>
-                )}
-                {conPesos && (!impedimento || usaMiCuenta) && (
-                  <button className="secundario" onClick={() => pagarEnPesos(botella)} disabled={ocupado}>
-                    Pagar en pesos
-                  </button>
-                )}
-                {impedimento && !usaMiCuenta && <button disabled>{impedimento}</button>}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
     </>
   );
 }
