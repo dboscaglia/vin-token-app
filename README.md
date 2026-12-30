@@ -1,5 +1,7 @@
 # Vin Token
 
+[![Pruebas](https://github.com/dboscaglia/vin-token-app/actions/workflows/ci.yml/badge.svg)](https://github.com/dboscaglia/vin-token-app/actions/workflows/ci.yml)
+
 Vinos premium argentinos, una botella por token. Trabajo final de la Diplomatura en Blockchain de la UNLu.
 
 - **Tienda publicada:** https://vin-token-tienda.vercel.app
@@ -191,6 +193,9 @@ forge test --gas-report                                                   # gas 
 
 Las pruebas recorren el 100 % del código de los cuatro contratos e incluyen fuzzing e invariantes. El
 [informe de auditoría](docs/auditoria.md) clasifica cada aviso de Slither y Aderyn.
+
+Con cada push, [GitHub Actions](.github/workflows/ci.yml) corre las pruebas de los contratos y de la API, levanta la
+aplicación desde cero y valida Terraform y Helm.
 
 ## Qué falta
 
