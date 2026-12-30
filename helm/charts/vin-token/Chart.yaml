@@ -1,0 +1,4 @@
+apiVersion: v2
+name: vin-token
+description: Vin Token completo, con tienda, API, base de datos, storage y blockchain local
+version: 0.1.0

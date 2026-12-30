@@ -6,6 +6,7 @@ Vinos premium argentinos, una botella por token. Trabajo final de la Diplomatura
 - **Contratos verificados:** [direcciones en Base Sepolia](#base-sepolia)
 - **Informes:** [auditoría y pruebas](docs/auditoria.md), [costos de gas](docs/costos-de-gas.md) y
   [qué falta para mainnet](docs/mainnet.md)
+- **Kubernetes:** [cómo levantar la aplicación en un clúster local](docs/kubernetes.md)
 
 Todo es de prueba: no se vende vino ni se mueve dinero real.
 
@@ -193,7 +194,7 @@ Las pruebas recorren el 100 % del código de los cuatro contratos e incluyen fuz
 
 ## Qué falta
 
-- Llevar la aplicación a Kubernetes y a Google Cloud, con la API publicada para que los pagos en pesos funcionen en internet.
+- Llevar la aplicación a Google Cloud. Ya corre en Kubernetes en local; falta publicar la API para que los pagos en pesos funcionen en internet.
 - Sumar a la tienda el precio sugerido, el traspaso entre cavas y el registro de incidencias. Los dos últimos ya están en
   los contratos.
 

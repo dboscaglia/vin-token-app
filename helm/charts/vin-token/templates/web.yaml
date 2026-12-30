@@ -1,0 +1,66 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  type: LoadBalancer
+  selector:
+    app: web
+  ports:
+    - port: 3000
+---
+# Deployment y no StatefulSet: no guarda nada, cualquier copia da lo mismo
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  # sin "replicas": las decide el HorizontalPodAutoscaler
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: "{{ .Values.imagenes.repositorio }}/web:{{ .Values.imagenes.tag }}"
+          imagePullPolicy: {{ .Values.imagenes.pullPolicy }}
+          env:
+            - name: API_URL
+              value: http://api:4000
+            - name: CHAIN_RPC_PUBLICA
+              value: {{ .Values.urls.blockchain }}
+          ports:
+            - containerPort: 3000
+          # solo mira que el puerto responda: si falla la API, la tienda sigue y muestra qué servicio está caído
+          readinessProbe:
+            tcpSocket:
+              port: 3000
+          livenessProbe:
+            tcpSocket:
+              port: 3000
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: web
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web
+  minReplicas: {{ .Values.tienda.minReplicas }}
+  maxReplicas: {{ .Values.tienda.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.tienda.cpuObjetivo }}

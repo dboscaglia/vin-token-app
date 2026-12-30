@@ -1,0 +1,55 @@
+# LoadBalancer porque el navegador también lee la blockchain. Solo para un clúster local:
+# Anvil firma por sus cuentas de prueba a cualquiera que se lo pida.
+apiVersion: v1
+kind: Service
+metadata:
+  name: chain
+spec:
+  type: LoadBalancer
+  selector:
+    app: chain
+  ports:
+    - port: 8545
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: chain
+spec:
+  serviceName: chain
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chain
+  template:
+    metadata:
+      labels:
+        app: chain
+    spec:
+      securityContext:
+        fsGroup: 1000 # el usuario de la imagen, para que pueda escribir en el disco
+      containers:
+        - name: anvil
+          image: ghcr.io/foundry-rs/foundry:v1.11.0
+          command: ["anvil"]
+          # guarda la cadena cada 5 segundos: si el pod se reemplaza, sigue donde estaba
+          args: ["--host", "0.0.0.0", "--port", "8545", "--state", "/state/anvil.json", "--state-interval", "5"]
+          ports:
+            - containerPort: 8545
+          readinessProbe:
+            tcpSocket:
+              port: 8545
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - name: datos
+              mountPath: /state
+  volumeClaimTemplates:
+    - metadata:
+        name: datos
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

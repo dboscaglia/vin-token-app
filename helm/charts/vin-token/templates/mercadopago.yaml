@@ -1,0 +1,43 @@
+# Imita a Mercado Pago para probar sin credenciales
+apiVersion: v1
+kind: Service
+metadata:
+  name: mercadopago
+spec:
+  type: LoadBalancer
+  selector:
+    app: mercadopago
+  ports:
+    - port: 5000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mercadopago
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mercadopago
+  template:
+    metadata:
+      labels:
+        app: mercadopago
+    spec:
+      containers:
+        - name: mercadopago
+          image: "{{ .Values.imagenes.repositorio }}/mercadopago-simulado:{{ .Values.imagenes.tag }}"
+          imagePullPolicy: {{ .Values.imagenes.pullPolicy }}
+          env:
+            - name: SECRETO
+              value: solo-para-la-simulacion
+            - name: URL_PUBLICA
+              value: {{ .Values.urls.mercadopago }}
+          ports:
+            - containerPort: 5000
+          readinessProbe:
+            tcpSocket:
+              port: 5000
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { memory: 128Mi }

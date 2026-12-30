@@ -1,0 +1,19 @@
+# Valores para el clúster local (k3d). Las contraseñas no van acá: están en el Secret "vin-token".
+imagenes:
+  repositorio: vin-token
+  tag: local
+  pullPolicy: Never # las imágenes se copian al clúster con "k3d image import"
+
+# Direcciones que usa el navegador, no los pods
+urls:
+  tienda: http://localhost:3100
+  blockchain: http://127.0.0.1:8646
+  mercadopago: http://localhost:5100
+
+cotizacionArs: 1500
+
+# La tienda no guarda datos, así que puede tener varias copias
+tienda:
+  minReplicas: 1
+  maxReplicas: 3
+  cpuObjetivo: 60

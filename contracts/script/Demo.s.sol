@@ -131,6 +131,7 @@ contract Demo is Script {
         returns (uint256 primera)
     {
         primera = vino.totalEmitidas() + 1;
+        string memory uri = _uri(vino.totalLotes() + 1); // se lee antes: vm.broadcast vale para la llamada que sigue
         vm.broadcast(BODEGA);
         uint256 loteId = vino.registrarLote(
             VinToken.DatosLote({
@@ -140,7 +141,7 @@ contract Demo is Script {
                 cantidad: cantidad,
                 cava: CAVA,
                 hashCertificado: keccak256(bytes(string.concat("certificado de ejemplo de ", nombre))),
-                uri: _uri(vino.totalLotes() + 1)
+                uri: uri
             })
         );
         vm.broadcast(VERIFICADOR);
