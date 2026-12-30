@@ -1,0 +1,6 @@
+# Lo que cambia en Google Cloud. Lo que depende del proyecto se pasa al instalar: ver docs/google-cloud.md
+imagenes:
+  pullPolicy: IfNotPresent
+
+urls:
+  blockchain: https://sepolia.base.org

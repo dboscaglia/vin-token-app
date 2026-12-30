@@ -86,7 +86,7 @@ export default async function Home({ searchParams }) {
           <li>API: {estado.api}</li>
           <li>Base de datos: {estado.db ?? "desconocido"}</li>
           <li>Storage: {estado.storage ?? "desconocido"}</li>
-          <li>Blockchain local: {estado.chain ?? "desconocido"}</li>
+          <li>Blockchain: {estado.chain ?? "desconocido"}</li>
           <li>Contratos: {estado.contratos ?? "desconocido"}</li>
         </ul>
         <p>Demo académica: ni el vino ni el dinero son reales.</p>

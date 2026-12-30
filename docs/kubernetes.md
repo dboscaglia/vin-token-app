@@ -93,5 +93,5 @@ k3d cluster delete vin-token   # lo borra con sus datos
 ## Límites
 
 - Es la versión local. Anvil firma por sus cuentas de prueba a cualquiera que se lo pida, así que
-  este chart no se publica en internet tal como está: en Google Cloud se usa Base Sepolia.
+  esa blockchain no se publica en internet: [en Google Cloud](google-cloud.md) se usa Base Sepolia.
 - La API y la base tienen una sola copia: si se reemplazan, hay unos segundos sin servicio.

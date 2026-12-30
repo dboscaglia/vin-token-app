@@ -4,6 +4,9 @@ metadata:
   name: web
 spec:
   type: LoadBalancer
+  {{- with .Values.ips.tienda }}
+  loadBalancerIP: {{ . }}
+  {{- end }}
   selector:
     app: web
   ports:

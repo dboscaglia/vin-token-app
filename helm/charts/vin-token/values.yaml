@@ -1,4 +1,5 @@
-# Valores para el clúster local (k3d). Las contraseñas no van acá: están en el Secret "vin-token".
+# Valores para el clúster local (k3d); los de Google Cloud están en values-gke.yaml.
+# Las contraseñas y las claves no van acá: están en el Secret "vin-token".
 imagenes:
   repositorio: vin-token
   tag: local
@@ -9,6 +10,15 @@ urls:
   tienda: http://localhost:3100
   blockchain: http://127.0.0.1:8646
   mercadopago: http://localhost:5100
+
+# Sin valor, se instala una blockchain local (Anvil) y se publican los contratos en ella.
+# Para usar los de Base Sepolia: --set-file contratos=contracts/deployments/84532.json
+contratos: ""
+
+# Direcciones públicas fijas, en Google Cloud
+ips:
+  tienda: ""
+  mercadopago: ""
 
 cotizacionArs: 1500
 

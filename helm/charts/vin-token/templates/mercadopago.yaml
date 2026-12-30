@@ -5,6 +5,9 @@ metadata:
   name: mercadopago
 spec:
   type: LoadBalancer
+  {{- with .Values.ips.mercadopago }}
+  loadBalancerIP: {{ . }}
+  {{- end }}
   selector:
     app: mercadopago
   ports:

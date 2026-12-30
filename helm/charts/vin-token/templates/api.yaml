@@ -26,6 +26,7 @@ spec:
     spec:
       securityContext:
         fsGroup: 1000
+      {{- if not .Values.contratos }}
       # Corre antes que la API y termina. Si los contratos ya están publicados, no hace nada
       initContainers:
         - name: contratos
@@ -43,6 +44,7 @@ spec:
           volumeMounts:
             - name: contratos
               mountPath: /deployments
+      {{- end }}
       containers:
         - name: api
           image: "{{ .Values.imagenes.repositorio }}/api:{{ .Values.imagenes.tag }}"
@@ -62,17 +64,36 @@ spec:
             - name: STORAGE_URL
               value: http://storage:8333
             - name: CHAIN_URL
-              value: http://chain:8545
+              value: {{ if .Values.contratos }}{{ .Values.urls.blockchain }}{{ else }}http://chain:8545{{ end }}
             - name: CONTRATOS_FILE
-              value: /deployments/31337.json
+              value: /deployments/{{ if .Values.contratos }}contratos{{ else }}31337{{ end }}.json
             - name: COTIZACION_ARS
               value: {{ .Values.cotizacionArs | quote }}
             - name: WEB_URL
               value: {{ .Values.urls.tienda }}
+            {{- if .Values.contratos }}
+            # en una red real, la API firma con sus propias claves
+            - name: RELAYER_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: vin-token
+                  key: RELAYER_PRIVATE_KEY
+            - name: CUSTODIO_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: vin-token
+                  key: CUSTODIO_PRIVATE_KEY
+            - name: CUSTODIA_FRASE
+              valueFrom:
+                secretKeyRef:
+                  name: vin-token
+                  key: CUSTODIA_FRASE
+            {{- else }}
             - name: RELAYER_ADDRESS
               value: "0x14dC79964da2C08b23698B3D3cc7Ca32193d9955"
             - name: CUSTODIO_ADDRESS
               value: "0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f"
+            {{- end }}
             - name: MP_SIMULADO_URL
               value: http://mercadopago:5000
             - name: MP_SIMULADO_SECRETO
@@ -94,6 +115,12 @@ spec:
             - name: contratos
               mountPath: /deployments
               readOnly: true
+      {{- if .Values.contratos }}
+      volumes:
+        - name: contratos
+          configMap:
+            name: contratos
+      {{- else }}
   volumeClaimTemplates:
     - metadata:
         name: contratos
@@ -102,3 +129,4 @@ spec:
         resources:
           requests:
             storage: 1Gi
+      {{- end }}

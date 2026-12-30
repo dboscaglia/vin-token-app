@@ -6,7 +6,7 @@ Vinos premium argentinos, una botella por token. Trabajo final de la Diplomatura
 - **Contratos verificados:** [direcciones en Base Sepolia](#base-sepolia)
 - **Informes:** [auditoría y pruebas](docs/auditoria.md), [costos de gas](docs/costos-de-gas.md) y
   [qué falta para mainnet](docs/mainnet.md)
-- **Kubernetes:** [cómo levantar la aplicación en un clúster local](docs/kubernetes.md)
+- **Kubernetes:** [en un clúster local](docs/kubernetes.md) y [en Google Cloud](docs/google-cloud.md), preparado y sin ejecutar
 
 Todo es de prueba: no se vende vino ni se mueve dinero real.
 

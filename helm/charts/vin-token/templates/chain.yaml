@@ -1,3 +1,4 @@
+{{- if not .Values.contratos }}
 # LoadBalancer porque el navegador también lee la blockchain. Solo para un clúster local:
 # Anvil firma por sus cuentas de prueba a cualquiera que se lo pida.
 apiVersion: v1
@@ -53,3 +54,4 @@ spec:
         resources:
           requests:
             storage: 1Gi
+{{- end }}

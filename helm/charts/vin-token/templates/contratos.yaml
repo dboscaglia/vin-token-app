@@ -1,0 +1,10 @@
+{{- if .Values.contratos }}
+# Las direcciones de los contratos ya publicados
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: contratos
+data:
+  contratos.json: |
+    {{- .Values.contratos | nindent 4 }}
+{{- end }}
