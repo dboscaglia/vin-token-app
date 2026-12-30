@@ -1,0 +1,75 @@
+{
+  "name": "Syrah de la Pampa, botella 6 de 6",
+  "description": "Titularidad de una botella en custodia certificada, canjeable por la botella física. No es una inversión ni promete rendimiento. Vino de ejemplo para un trabajo académico: la botella no existe.",
+  "image": "ipfs://bafybeie3etb6qathshkh5mspoppbwbb5t6refh4uoqs3ummpckc75iui5i/syrah-pampa.png",
+  "attributes": [
+    {
+      "trait_type": "Bodega",
+      "value": "Bodega Demo"
+    },
+    {
+      "trait_type": "Varietal",
+      "value": "Syrah"
+    },
+    {
+      "trait_type": "Cosecha",
+      "value": "2021"
+    },
+    {
+      "trait_type": "Región",
+      "value": "25 de Mayo, La Pampa"
+    },
+    {
+      "trait_type": "Tamaño",
+      "value": "750 ml"
+    },
+    {
+      "trait_type": "Lote",
+      "value": "4"
+    },
+    {
+      "trait_type": "Serie",
+      "value": "6 de 6"
+    },
+    {
+      "trait_type": "Categoría",
+      "value": "Cierre"
+    },
+    {
+      "trait_type": "Botellas vivas del lote",
+      "value": "6"
+    },
+    {
+      "trait_type": "Cava",
+      "value": "Cava Demo, Mendoza"
+    },
+    {
+      "trait_type": "Fecha de ingreso",
+      "value": "2026-12-28"
+    },
+    {
+      "trait_type": "Estado de custodia",
+      "value": "En custodia"
+    },
+    {
+      "trait_type": "Temperatura de guarda",
+      "value": "10 a 16 °C"
+    },
+    {
+      "trait_type": "Humedad de guarda",
+      "value": "60 a 80 %"
+    },
+    {
+      "trait_type": "Máximo fuera de cava",
+      "value": "3 horas"
+    },
+    {
+      "trait_type": "Hash del certificado",
+      "value": "0x683d37803d029757d34f4338522bd35b0f144916d71082d2de544ad26bb6bfac"
+    },
+    {
+      "trait_type": "Versión",
+      "value": "1"
+    }
+  ]
+}

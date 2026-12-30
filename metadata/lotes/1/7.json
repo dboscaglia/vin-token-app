@@ -1,0 +1,75 @@
+{
+  "name": "Gran Reserva de la Bodega Demo, botella 7 de 12",
+  "description": "Titularidad de una botella en custodia certificada, canjeable por la botella física. No es una inversión ni promete rendimiento. Vino de ejemplo para un trabajo académico: la botella no existe.",
+  "image": "ipfs://bafybeie3etb6qathshkh5mspoppbwbb5t6refh4uoqs3ummpckc75iui5i/gran-reserva.png",
+  "attributes": [
+    {
+      "trait_type": "Bodega",
+      "value": "Bodega Demo"
+    },
+    {
+      "trait_type": "Varietal",
+      "value": "Malbec"
+    },
+    {
+      "trait_type": "Cosecha",
+      "value": "2018"
+    },
+    {
+      "trait_type": "Región",
+      "value": "Luján de Cuyo, Mendoza"
+    },
+    {
+      "trait_type": "Tamaño",
+      "value": "750 ml"
+    },
+    {
+      "trait_type": "Lote",
+      "value": "1"
+    },
+    {
+      "trait_type": "Serie",
+      "value": "7 de 12"
+    },
+    {
+      "trait_type": "Categoría",
+      "value": "Estándar"
+    },
+    {
+      "trait_type": "Botellas vivas del lote",
+      "value": "12"
+    },
+    {
+      "trait_type": "Cava",
+      "value": "Cava Demo, Mendoza"
+    },
+    {
+      "trait_type": "Fecha de ingreso",
+      "value": "2026-12-27"
+    },
+    {
+      "trait_type": "Estado de custodia",
+      "value": "En custodia"
+    },
+    {
+      "trait_type": "Temperatura de guarda",
+      "value": "10 a 16 °C"
+    },
+    {
+      "trait_type": "Humedad de guarda",
+      "value": "60 a 80 %"
+    },
+    {
+      "trait_type": "Máximo fuera de cava",
+      "value": "6 horas"
+    },
+    {
+      "trait_type": "Hash del certificado",
+      "value": "0x6034cb9c7c421853cc9b8f50c1fffccc115717cecfc0b6b0cda1b2f5b30f7246"
+    },
+    {
+      "trait_type": "Versión",
+      "value": "1"
+    }
+  ]
+}

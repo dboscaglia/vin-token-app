@@ -9,6 +9,8 @@ import {VinToken} from "../src/VinToken.sol";
 /// @notice Carga datos de ejemplo en la red local o en Base Sepolia, una sola vez y después de Deploy
 contract Demo is Script {
     uint256 constant GAS_POR_CUENTA = 0.0001 ether; // sobra para lo que hace cada una en Base Sepolia
+    // La carpeta metadata/lotes en IPFS: una subcarpeta por lote y un JSON por botella
+    string constant METADATA = "ipfs://bafybeieuwklw3xqy55rztniklk5snz5yrfgsr5vezsdsnvf6jlvgqgp5le/";
 
     // El administrador es quien ejecuta el script
     address BODEGA;
@@ -78,6 +80,20 @@ contract Demo is Script {
         _pagarCustodiaYPublicar(primera + 4, 210 ether);
     }
 
+    /// @notice Apunta los lotes ya cargados a su carpeta de IPFS. Solo el administrador
+    function actualizarMetadata() external {
+        _conectar();
+        vm.startBroadcast(msg.sender);
+        for (uint256 loteId = 1; loteId <= vino.totalLotes(); loteId++) {
+            vino.cambiarURI(loteId, _uri(loteId));
+        }
+        vm.stopBroadcast();
+    }
+
+    function _uri(uint256 loteId) private pure returns (string memory) {
+        return string.concat(METADATA, vm.toString(loteId), "/");
+    }
+
     function _conectar() private {
         bool local = block.chainid == 31337;
         require(local || block.chainid == 84532, "los datos de ejemplo son solo para redes de prueba");
@@ -124,7 +140,7 @@ contract Demo is Script {
                 cantidad: cantidad,
                 cava: CAVA,
                 hashCertificado: keccak256(bytes(string.concat("certificado de ejemplo de ", nombre))),
-                uri: "ipfs://ejemplo/"
+                uri: _uri(vino.totalLotes() + 1)
             })
         );
         vm.broadcast(VERIFICADOR);

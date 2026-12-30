@@ -1,0 +1,75 @@
+{
+  "name": "Cabernet de la Cordillera, botella 4 de 6",
+  "description": "Titularidad de una botella en custodia certificada, canjeable por la botella física. No es una inversión ni promete rendimiento. Vino de ejemplo para un trabajo académico: la botella no existe.",
+  "image": "ipfs://bafybeie3etb6qathshkh5mspoppbwbb5t6refh4uoqs3ummpckc75iui5i/cabernet-cordillera.png",
+  "attributes": [
+    {
+      "trait_type": "Bodega",
+      "value": "Bodega Demo"
+    },
+    {
+      "trait_type": "Varietal",
+      "value": "Cabernet Sauvignon"
+    },
+    {
+      "trait_type": "Cosecha",
+      "value": "2019"
+    },
+    {
+      "trait_type": "Región",
+      "value": "Valle de Uco, Mendoza"
+    },
+    {
+      "trait_type": "Tamaño",
+      "value": "750 ml"
+    },
+    {
+      "trait_type": "Lote",
+      "value": "2"
+    },
+    {
+      "trait_type": "Serie",
+      "value": "4 de 6"
+    },
+    {
+      "trait_type": "Categoría",
+      "value": "Estándar"
+    },
+    {
+      "trait_type": "Botellas vivas del lote",
+      "value": "6"
+    },
+    {
+      "trait_type": "Cava",
+      "value": "Cava Demo, Mendoza"
+    },
+    {
+      "trait_type": "Fecha de ingreso",
+      "value": "2026-12-28"
+    },
+    {
+      "trait_type": "Estado de custodia",
+      "value": "En custodia"
+    },
+    {
+      "trait_type": "Temperatura de guarda",
+      "value": "10 a 16 °C"
+    },
+    {
+      "trait_type": "Humedad de guarda",
+      "value": "60 a 80 %"
+    },
+    {
+      "trait_type": "Máximo fuera de cava",
+      "value": "6 horas"
+    },
+    {
+      "trait_type": "Hash del certificado",
+      "value": "0xae62b148066707242beb54c0537b09d46fb58efce4b9606393990b7373cd74f3"
+    },
+    {
+      "trait_type": "Versión",
+      "value": "1"
+    }
+  ]
+}

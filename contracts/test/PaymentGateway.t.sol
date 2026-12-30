@@ -364,6 +364,7 @@ contract PaymentGatewayTest is GatewayBase {
     function test_CadaCavaFijaSuPrecioHastaElTope() public {
         vm.startPrank(cava);
         pagos.fijarPrecioCustodia(20 ether);
+        assertEq(pagos.precioCustodia(cava), 20 ether);
         vm.expectRevert(abi.encodeWithSelector(PaymentGateway.SuperaElTope.selector, 50 ether + 1, 50 ether));
         pagos.fijarPrecioCustodia(50 ether + 1);
         vm.stopPrank();
@@ -558,6 +559,7 @@ contract PaymentGatewayTest is GatewayBase {
         vm.startPrank(admin);
         for (uint256 i; i < 5; i++) {
             ReceiptNFT.Concepto concepto = ReceiptNFT.Concepto(i);
+            assertEq(pagos.topeDe(concepto), topes[i]);
             pagos.fijarCargo(concepto, topes[i]);
             assertEq(pagos.cargos(concepto), topes[i]);
             vm.expectRevert(abi.encodeWithSelector(PaymentGateway.SuperaElTope.selector, topes[i] + 1, topes[i]));
