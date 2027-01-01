@@ -8,7 +8,7 @@ Vinos premium argentinos, una botella por token. Trabajo final de la Diplomatura
 - **Contratos verificados:** [direcciones en Base Sepolia](#base-sepolia)
 - **Informes:** [auditoría y pruebas](docs/auditoria.md), [costos de gas](docs/costos-de-gas.md) y
   [qué falta para mainnet](docs/mainnet.md)
-- **Kubernetes:** [en un clúster local](docs/kubernetes.md) y [en Google Cloud](docs/google-cloud.md), preparado y sin ejecutar
+- **Kubernetes:** [en un clúster local](docs/kubernetes.md) y [en Google Cloud](docs/google-cloud.md), probado con una compra completa
 
 Todo es de prueba: no se vende vino ni se mueve dinero real.
 
@@ -75,7 +75,7 @@ flowchart TB
     actores -->|registran, verifican y custodian| vino
 ```
 
-El camino en pesos funciona solo en local, contra la blockchain de prueba de Docker.
+El camino en pesos necesita la API: funciona en local y en Google Cloud, no en la página de Vercel.
 
 | Dato | Dónde está | Por qué |
 |---|---|---|
@@ -179,7 +179,7 @@ forge script script/Demo.s.sol --sig "actualizarMetadata()" --rpc-url https://se
 El proyecto de Vercel usa la carpeta `web` y no necesita variables. Sin `API_URL`, la tienda lee todo de Base Sepolia
 con las direcciones de `web/app/base-sepolia.js`. Se puede mirar sin wallet. Para comprar hacen falta VINPAY, ETH de
 prueba para el gas y una wallet con la verificación de identidad aprobada por el administrador. Los pagos en pesos
-necesitan la API, así que por ahora funcionan solo en local. Si los contratos se publican de nuevo, hay que actualizar
+necesitan la API, así que ahí no están. Si los contratos se publican de nuevo, hay que actualizar
 ese archivo.
 
 ## Pruebas y auditoría
@@ -199,7 +199,7 @@ aplicación desde cero y valida Terraform y Helm.
 
 ## Qué falta
 
-- Llevar la aplicación a Google Cloud. Ya corre en Kubernetes en local; falta publicar la API para que los pagos en pesos funcionen en internet.
+- Dejar la aplicación de Google Cloud prendida de forma permanente y con `https`. Hoy se prende solo para las pruebas.
 - Sumar a la tienda el precio sugerido, el traspaso entre cavas y el registro de incidencias. Los dos últimos ya están en
   los contratos.
 

@@ -4,8 +4,8 @@ Terraform crea la infraestructura ([`terraform`](../terraform)) y Helm instala l
 mismo chart que se usa [en la PC](kubernetes.md). La diferencia es la blockchain: acá se usan los
 contratos ya publicados en Base Sepolia.
 
-**Estado:** preparado y validado, todavía sin ejecutar en Google Cloud. El chart se probó en un
-clúster local leyendo Base Sepolia; falta una compra en pesos con las claves reales de la demo.
+**Estado:** probado en Google Cloud el 1 de enero de 2027, con una
+[compra en pesos simulados confirmada en Base Sepolia](https://sepolia.basescan.org/tx/0xbf7f57ef8fd07efceca5066d9d2be90e4782ca082a360382946756ffa733896b). Se prende solo para las pruebas, porque gasta crédito.
 
 ## Qué crea Terraform
 
@@ -15,7 +15,7 @@ clúster local leyendo Base Sepolia; falta una compra en pesos con las claves re
 - Una cuenta de servicio para esas máquinas, que solo puede leer las imágenes y escribir registros.
 
 **Costo estimado:** cerca de 0,10 USD por hora encendido, entre máquinas, discos y direcciones. Con
-la prueba gratuita sale del crédito. Google bonifica la administración de un clúster por cuenta.
+la prueba gratuita sale del crédito. Una cuenta "completa" cobra a la tarjeta cuando el crédito se termina o vence. Google bonifica la administración de un clúster por cuenta.
 
 ## Pasos
 
@@ -30,9 +30,16 @@ que ya está conectada a la cuenta.
    gcloud config set project "$TF_VAR_project_id"
    ```
 
-2. Crear el bucket donde Terraform anota lo que creó, y ver el plan antes de aceptarlo:
+   Si `terraform version` no responde, instalarlo:
 
    ```bash
+   mkdir -p ~/bin && curl -fsSL https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip -o /tmp/tf.zip && unzip -o /tmp/tf.zip terraform -d ~/bin && export PATH="$HOME/bin:$PATH"
+   ```
+
+2. Habilitar los servicios, crear el bucket donde Terraform anota lo que creó, y ver el plan antes de aceptarlo:
+
+   ```bash
+   gcloud services enable cloudresourcemanager.googleapis.com iam.googleapis.com compute.googleapis.com container.googleapis.com artifactregistry.googleapis.com storage.googleapis.com
    gcloud storage buckets create "gs://$TF_VAR_project_id-tfstate" --location=us-central1 --uniform-bucket-level-access
    terraform -chdir=terraform init -backend-config="bucket=$TF_VAR_project_id-tfstate"
    terraform -chdir=terraform apply
